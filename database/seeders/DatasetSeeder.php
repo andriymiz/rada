@@ -7,6 +7,7 @@ use App\Models\Dataset;
 use App\Models\DatasetGroup;
 use App\Models\Organization;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatasetSeeder extends Seeder
 {
@@ -131,7 +132,7 @@ class DatasetSeeder extends Seeder
                     ->map(function ($recommendation) use (&$sort, $publisher, $group) {
                         return [
                             'rec_code' => $recommendation->value,
-                            'title' => $recommendation->getLabel(),
+                            'title' => Str::limit($recommendation->getLabel(), 190),
                             'publisher_id' => $publisher->getKey(),
                             'group_id' => $group->getKey(),
                             'sort' => ++$sort,
