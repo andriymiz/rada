@@ -7,17 +7,15 @@ This schema stores plenary agenda items whether or not a recorded vote took plac
 ## Data model
 
 ```text
-CouncilOrganization ──< Convocation ──< CouncilSession ──< PlenaryMeeting
-                           │                                  │
-                           └──< Deputy ── 0..1 DeputyReception └──< Motion
-                                    └──< ContactPoint (polymorphic)      │
-Person ──< Deputy                                                       └──< VoteEvent ──< Vote >── Deputy
+CouncilOrganization ──< Convocation ──< CouncilSession ──< PlenaryMeeting ──< Motion ──< VoteEvent ──< Vote
+                           │                                                   │                          │
+                           └──< Deputy ──< ContactPoint (polymorphic)          └──────────────────────────┘
+Person ──< Deputy
 ```
 
 - **CouncilOrganization** is the Popolo `Organization` profile for the authority. `name`, `edrpou`, and `katoottg` supply the portal's `authorityName`, `authorityId`, and `authorityCattutc`.
 - **Person** stores a person's general identity and profile fields and is the Popolo `Person` profile. Its database-generated primary key is the internal identity; `full_name` is derived from `last_name`, `first_name`, and `middle_name`.
 - **Deputy** is a term-specific deputy role linked to a `Person` and a `Convocation`. A person can have one deputy record in each convocation. Deputy-specific `biography`, homepage, party, faction, commission, voting-system identifier, role, term dates, positions, and electoral area belong to this record; the council organization is derived through the convocation.
-- **DeputyReception** stores the deputy's reception address and hours in a separate one-to-one record.
 - **ContactPoint** stores one typed contact or public profile per row, along with its visibility and an optional note. Its `contactable` polymorphic relation allows other models to reuse the same contact data.
 - The deputy's council website page is stored in `Deputy.homepage`, separately from reusable `ContactPoint` records.
 - Popolo membership attributes are stored directly on the term-specific `Deputy` record rather than in a separate `Membership` table. This keeps the person's stable identity in `Person` while allowing the party, role, and voting identifier to vary by convocation.

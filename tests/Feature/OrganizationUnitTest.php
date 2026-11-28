@@ -78,6 +78,15 @@ function organizationUnitImportMap(): array
         'parentUnit' => 'subUnitOfId',
         'subUnitOfName' => 'subUnitOfName',
         'territorialUnit' => 'CATUTTC',
+        'addressAdminUnitL1' => 'addressAdminUnitL1',
+        'addressAdminUnitL2' => 'addressAdminUnitL2',
+        'addressAdminUnitL3' => 'addressAdminUnitL3',
+        'addressAdminUnitL4' => 'addressAdminUnitL4',
+        'addressPostName' => 'addressPostName',
+        'address_post_code' => 'addressPostCode',
+        'address_thoroughfare' => 'addressThoroughfare',
+        'address_locator_designator' => 'addressLocatorDesignator',
+        'address_locator_name' => 'addressLocatorName',
         'contact_point' => 'contactPointName',
         'email' => 'contactPointEmail',
         'phone' => 'contactPointTelephone',
@@ -101,6 +110,15 @@ function organizationUnitImportRow(array $overrides = []): array
         'subUnitOfId' => 'null',
         'subUnitOfName' => 'null',
         'CATUTTC' => 'UA01020010010075540',
+        'addressAdminUnitL1' => 'Ігнорована країна',
+        'addressAdminUnitL2' => 'Ігнорована область',
+        'addressAdminUnitL3' => 'Ігнорований район',
+        'addressAdminUnitL4' => 'Ігнорована громада',
+        'addressPostName' => 'Ігнороване поселення',
+        'addressPostCode' => '01001',
+        'addressThoroughfare' => 'Шевченка',
+        'addressLocatorDesignator' => '10',
+        'addressLocatorName' => 'Адміністративна будівля',
         'contactPointName' => 'Приймальня',
         'contactPointEmail' => 'first@example.com',
         'contactPointTelephone' => '380501234567',
@@ -131,6 +149,10 @@ it('manages organization units within their organization', function (): void {
             'territorial_unit_level_2' => 22387,
             'territorial_unit_level_3' => 48857,
             'territorial_unit_id' => $settlement->getKey(),
+            'address_post_code' => '01001',
+            'address_thoroughfare' => 'Шевченка',
+            'address_locator_designator' => '10',
+            'address_locator_name' => 'Адміністративна будівля',
             'head_id' => $head->id,
             'parent_unit_id' => $parent->id,
             'contact_point' => 'Приймальня',
@@ -146,6 +168,10 @@ it('manages organization units within their organization', function (): void {
         ->and($unit->full_name)->toBe('Архівний відділ')
         ->and($unit->short_name)->toBe('Архів')
         ->and($unit->territorial_unit_id)->toBe($settlement->getKey())
+        ->and($unit->address_post_code)->toBe('01001')
+        ->and($unit->address_thoroughfare)->toBe('Шевченка')
+        ->and($unit->address_locator_designator)->toBe('10')
+        ->and($unit->address_locator_name)->toBe('Адміністративна будівля')
         ->and($unit->email)->toBe('office@example.com')
         ->and($unit->phone)->toBe('+380501234567')
         ->and($unit->additional_contacts)->toBe(['+380501234568']);
@@ -231,7 +257,10 @@ it('imports and updates a unit using existing organization, head and parent', fu
         ->and($unit->parentUnit->is($parent))->toBeTrue()
         ->and($unit->full_name)->toBe('Архівний відділ')
         ->and($unit->email)->toBe('first@example.com')
-        ->and($unit->phone)->toBe('+380501234567');
+        ->and($unit->phone)->toBe('+380501234567')
+        ->and($unit->address_thoroughfare)->toBe('Шевченка')
+        ->and($unit->address_locator_designator)->toBe('10')
+        ->and($unit->address_locator_name)->toBe('Адміністративна будівля');
 
     $exported = OrganizationUnitExporter::test()->export($unit);
     expect($exported[1])->toBe('Архівний відділ')
@@ -334,6 +363,10 @@ it('exports units from all organizations with the specified CSV columns and impo
     OrganizationUnit::factory()->for($organization, 'organization')->create([
         'uid' => '1.2', 'head_id' => $head->id, 'full_name' => 'Архівний відділ',
         'territorial_unit_id' => 75540,
+        'address_post_code' => '01001',
+        'address_thoroughfare' => 'Шевченка',
+        'address_locator_designator' => '10',
+        'address_locator_name' => 'Адміністративна будівля',
         'email' => 'first@example.com',
         'phone' => '+380501234567',
     ]);
@@ -356,7 +389,8 @@ it('exports units from all organizations with the specified CSV columns and impo
         'uid', 'name', 'description', 'constituentDocUrl', 'homepage', 'headName', 'headPost',
         'unitOfId', 'unitOfName', 'subUnitOfId', 'subUnitOfName', 'CATUTTC',
         'addressAdminUnitL1', 'addressAdminUnitL2', 'addressAdminUnitL3', 'addressAdminUnitL4',
-        'addressPostName', 'addressThoroughfare', 'addressLocatorDesignator', 'addressLocatorName',
+        'addressPostName', 'addressThoroughfare', 'addressLocatorDesignator',
+        'addressLocatorName',
         'addressPostCode', 'contactPointName', 'contactPointEmail', 'contactPointTelephone',
         'openingHours', 'availabilityRestriction',
     ]);
@@ -367,11 +401,21 @@ it('exports units from all organizations with the specified CSV columns and impo
         ->and($row['headName'])->toBe('Коваль Олена')
         ->and($row['contactPointTelephone'])->toBe('+380501234567')
         ->and($row['CATUTTC'])->toBe('UA01020010010075540')
-        ->and($row['addressAdminUnitL1'])->toBe('Тестова область')
-        ->and($row['addressAdminUnitL2'])->toBe('Тестовий район')
-        ->and($row['addressAdminUnitL3'])->toBe('Тестова громада')
-        ->and($row['addressAdminUnitL4'])->toBe('Тестове село');
+        ->and($row['addressAdminUnitL1'])->toBe('Україна')
+        ->and($row['addressAdminUnitL2'])->toBe('Тестова область')
+        ->and($row['addressAdminUnitL3'])->toBe('Тестовий район')
+        ->and($row['addressAdminUnitL4'])->toBe('Тестова громада')
+        ->and($row['addressPostName'])->toBe('Тестове село')
+        ->and($row['addressPostCode'])->toBe('01001')
+        ->and($row['addressThoroughfare'])->toBe('Шевченка')
+        ->and($row['addressLocatorDesignator'])->toBe('10')
+        ->and($row['addressLocatorName'])->toBe('Адміністративна будівля');
 
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())->import($row)->assertImported();
-    expect(OrganizationUnit::query()->where('uid', '1.2')->sole()->phone)->toBe('+380501234567');
+    $importedUnit = OrganizationUnit::query()->where('uid', '1.2')->sole();
+    expect($importedUnit->phone)->toBe('+380501234567')
+        ->and($importedUnit->address_post_code)->toBe('01001')
+        ->and($importedUnit->address_thoroughfare)->toBe('Шевченка')
+        ->and($importedUnit->address_locator_designator)->toBe('10')
+        ->and($importedUnit->address_locator_name)->toBe('Адміністративна будівля');
 });

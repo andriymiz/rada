@@ -53,7 +53,32 @@ it('imports an official from the posts csv row', function (): void {
         'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА ТЕРНОПІЛЬСЬКОГО РАЙОНУ ТЕРНОПІЛЬСЬКОЇ ОБЛАСТІ',
     ]);
 
-    OfficialImporter::test()
+    OfficialImporter::test(columnMap: [
+        'name' => 'name',
+        'gender' => 'gender',
+        'positionName' => 'positionName',
+        'orgId' => 'orgId',
+        'orgName' => 'orgName',
+        'territorialUnit' => 'territorialUnit',
+        'addressAdminUnitL1' => 'addressAdminUnitL1',
+        'addressAdminUnitL2' => 'addressAdminUnitL2',
+        'addressAdminUnitL3' => 'addressAdminUnitL3',
+        'addressAdminUnitL4' => 'addressAdminUnitL4',
+        'addressPostName' => 'addressPostName',
+        'address_post_code' => 'addressPostCode',
+        'address_thoroughfare' => 'addressThoroughfare',
+        'address_locator_designator' => 'addressLocatorDesignator',
+        'address_locator_name' => 'addressLocatorName',
+        'img' => 'img',
+        'homepage' => 'homepage',
+        'socialAccount' => 'socialAccount',
+        'phone' => 'phone',
+        'email' => 'email',
+        'unitId' => 'unitId',
+        'unitName' => 'unitName',
+        'openingHours' => 'openingHours',
+        'availabilityRestriction' => 'availabilityRestriction',
+    ])
         ->import([
             'name' => 'Максимів Руслан Сергійович',
             'gender' => '1',
@@ -61,6 +86,15 @@ it('imports an official from the posts csv row', function (): void {
             'orgId' => '04058410',
             'orgName' => 'ЗБОРІВСЬКА МІСЬКА РАДА ТЕРНОПІЛЬСЬКОГО РАЙОНУ ТЕРНОПІЛЬСЬКОЇ ОБЛАСТІ',
             'territorialUnit' => 'UA01020010010075540',
+            'addressAdminUnitL1' => 'Інша країна',
+            'addressAdminUnitL2' => 'Інша область',
+            'addressAdminUnitL3' => 'Інший район',
+            'addressAdminUnitL4' => 'Інша громада',
+            'addressPostName' => 'Інше місто',
+            'addressPostCode' => '01001',
+            'addressThoroughfare' => 'Шевченка',
+            'addressLocatorDesignator' => '10',
+            'addressLocatorName' => 'Адміністративна будівля',
             'img' => 'https://example.com/photo.jpg',
             'homepage' => 'https://example.com/official',
             'socialAccount' => 'null',
@@ -92,6 +126,10 @@ it('imports an official from the posts csv row', function (): void {
 
     expect($official->email)->toBe('rada@example.com')
         ->and($official->territorial_unit_id)->toBe(75540)
+        ->and($official->address_post_code)->toBe('01001')
+        ->and($official->address_thoroughfare)->toBe('Шевченка')
+        ->and($official->address_locator_designator)->toBe('10')
+        ->and($official->address_locator_name)->toBe('Адміністративна будівля')
         ->and($official->phone)->toBe('+380354021743')
         ->and($official->opening_hours)->toBe('Пн 09:00-12:00')
         ->and($official->availability_restriction)->toBeNull();

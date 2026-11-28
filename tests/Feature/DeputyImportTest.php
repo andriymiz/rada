@@ -63,6 +63,15 @@ it('imports a deputy with open data attributes and related entities', function (
         ->import([
             'number' => 23,
             'territorialUnit' => 'UA01020010010075540',
+            'addressAdminUnitL1' => 'Інша країна',
+            'addressAdminUnitL2' => 'Інша область',
+            'addressAdminUnitL3' => 'Інший район',
+            'addressAdminUnitL4' => 'Інша громада',
+            'addressPostName' => 'Інше місто',
+            'address_post_code' => '01001',
+            'address_thoroughfare' => 'Шевченка',
+            'address_locator_designator' => '10',
+            'address_locator_name' => 'Адміністративна будівля',
             'last_name' => 'Ковальчук',
             'first_name' => 'Віктор',
             'middle_name' => 'Зосимович',
@@ -106,14 +115,17 @@ it('imports a deputy with open data attributes and related entities', function (
         ->and($deputy->start_date?->toDateString())->toBe('2020-12-01')
         ->and($deputy->area_id)->toBe(4)
         ->and($deputy->territorial_unit_id)->toBe(75540)
+        ->and($deputy->address_post_code)->toBe('01001')
+        ->and($deputy->address_thoroughfare)->toBe('Шевченка')
+        ->and($deputy->address_locator_designator)->toBe('10')
+        ->and($deputy->address_locator_name)->toBe('Адміністративна будівля')
         ->and($deputy->homepage)->toBe('https://council.example.gov.ua/deputy/kovalchuk')
         ->and($deputy->politicalParty->name)->toBe('Партія розвитку')
         ->and($deputy->politicalParty->edrpou)->toBe('12345678')
         ->and($deputy->faction->name)->toBe('Фракція розвитку')
         ->and($deputy->faction_position)->toBe('Голова фракції')
         ->and($deputy->permanentCommission->name)->toBe('Бюджетна комісія')
-        ->and($deputy->commission_position)->toBe('Секретар')
-        ->and($deputy->reception)->toBeNull();
+        ->and($deputy->commission_position)->toBe('Секретар');
 
     expect($deputy->email)->toBe('kovalchuk@example.gov.ua')
         ->and($deputy->phone)->toBe('+380501234567')
@@ -269,7 +281,6 @@ it('handles nullable optional values with Filament default casting', function ()
         ->and($deputy->area_id)->toBeNull()
         ->and($deputy->voting_identifier)->toBeNull()
         ->and($deputy->homepage)->toBeNull()
-        ->and($deputy->reception)->toBeNull()
         ->and($deputy->email)->toBe('deputy@example.com')
         ->and($deputy->phone)->toBe('+380501234567')
         ->and($deputy->social_accounts)->toBeEmpty();

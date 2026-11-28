@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 /**
  * @property bool $is_post
@@ -16,9 +15,12 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
  * @property string|null $email
  * @property string|null $phone
  * @property array<int, array{name: string, value: string}>|null $additional_contacts
+ * @property string|null $address_post_code
+ * @property string|null $address_thoroughfare
+ * @property string|null $address_locator_designator
+ * @property string|null $address_locator_name
  * @property int|null $territorial_unit_id
  * @property-read TerritorialUnit|null $territorialUnit
- * @property-read Reception|null $reception
  */
 #[Fillable([
     'person_id',
@@ -32,6 +34,10 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
     'email',
     'phone',
     'additional_contacts',
+    'address_post_code',
+    'address_thoroughfare',
+    'address_locator_designator',
+    'address_locator_name',
     'opening_hours',
     'availability_restriction',
 ])]
@@ -73,11 +79,5 @@ class Employee extends Model
     public function headedUnits(): HasMany
     {
         return $this->hasMany(OrganizationUnit::class, 'head_id');
-    }
-
-    /** @return MorphOne<Reception, $this> */
-    public function reception(): MorphOne
-    {
-        return $this->morphOne(Reception::class, 'receptionable');
     }
 }

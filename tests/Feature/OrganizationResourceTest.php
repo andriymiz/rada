@@ -107,6 +107,10 @@ it('lists organizations and creates and edits their profile details', function (
             'opening_hours' => 'Пн 09:00-18:00',
             'availability_restriction' => 'За записом',
             'logo' => 'https://example.com/logo.png',
+            'address_post_code' => '01001',
+            'address_thoroughfare' => 'Шевченка',
+            'address_locator_designator' => '10',
+            'address_locator_name' => 'Адміністративна будівля',
         ])
         ->set('data.territorial_unit_level_1', $territorialUnits['region']->getKey())
         ->set('data.territorial_unit_level_2', $territorialUnits['district']->getKey())
@@ -136,6 +140,10 @@ it('lists organizations and creates and edits their profile details', function (
         ->and($createdOrganization->email)->toBe('rada@example.com')
         ->and($createdOrganization->phone)->toBe('+380501234567')
         ->and($createdOrganization->territorial_unit_id)->toBe($territorialUnits['settlement']->getKey())
+        ->and($createdOrganization->address_post_code)->toBe('01001')
+        ->and($createdOrganization->address_thoroughfare)->toBe('Шевченка')
+        ->and($createdOrganization->address_locator_designator)->toBe('10')
+        ->and($createdOrganization->address_locator_name)->toBe('Адміністративна будівля')
         ->and($createdOrganization->additional_contacts)->toBe(['кабінет 12'])
         ->and($createdOrganization->opening_hours)->toBe('Пн 09:00-18:00')
         ->and($createdOrganization->availability_restriction)->toBe('За записом');
@@ -300,7 +308,7 @@ it('creates officials from the organization edit page relation manager', functio
         ->assertSeeLivewire(OfficialsRelationManager::class);
 });
 
-it('saves official contact details and territorial address without changing reception', function (): void {
+it('saves official contact details and territorial address', function (): void {
     createOrganizationTerritorialUnitHierarchy();
     $official = Employee::factory()->create();
 
@@ -317,6 +325,10 @@ it('saves official contact details and territorial address without changing rece
             'opening_hours' => 'Пн 09:00-12:00',
             'availability_restriction' => 'За записом',
             ...officialTerritorialAddressData(),
+            'address_post_code' => '01001',
+            'address_thoroughfare' => 'Шевченка',
+            'address_locator_designator' => '10',
+            'address_locator_name' => 'Адміністративна будівля',
         ])
         ->assertHasNoTableActionErrors();
 
@@ -324,12 +336,15 @@ it('saves official contact details and territorial address without changing rece
     expect($official->email)->toBe('official@example.com')
         ->and($official->phone)->toBe('+380501234567')
         ->and($official->territorial_unit_id)->toBe(75540)
+        ->and($official->address_post_code)->toBe('01001')
+        ->and($official->address_thoroughfare)->toBe('Шевченка')
+        ->and($official->address_locator_designator)->toBe('10')
+        ->and($official->address_locator_name)->toBe('Адміністративна будівля')
         ->and($official->is_post)->toBeTrue()
         ->and($official->additional_contacts)->toBe(['assistant@example.com'])
         ->and($official->social_accounts)->toBe(['https://facebook.com/official'])
         ->and($official->opening_hours)->toBe('Пн 09:00-12:00')
-        ->and($official->availability_restriction)->toBe('За записом')
-        ->and($official->reception)->toBeNull();
+        ->and($official->availability_restriction)->toBe('За записом');
 });
 
 it('validates each contact in the official form', function (): void {
@@ -375,7 +390,15 @@ it('stores organization heads separately from official post flags', function ():
 
 it('stores singular and additional contacts for every contactable entity', function (): void {
     foreach (['organizations', 'organization_units', 'employees', 'deputies'] as $table) {
-        expect(Schema::hasColumns($table, ['email', 'phone', 'additional_contacts']))->toBeTrue()
+        expect(Schema::hasColumns($table, [
+            'email',
+            'phone',
+            'additional_contacts',
+            'address_post_code',
+            'address_thoroughfare',
+            'address_locator_designator',
+            'address_locator_name',
+        ]))->toBeTrue()
             ->and(Schema::hasColumn($table, 'emails'))->toBeFalse()
             ->and(Schema::hasColumn($table, 'phones'))->toBeFalse();
     }
@@ -383,7 +406,8 @@ it('stores singular and additional contacts for every contactable entity', funct
     expect(Schema::hasColumns('organizations', ['full_name', 'group_id']))->toBeTrue()
         ->and(Schema::hasColumn('organizations', 'name'))->toBeFalse()
         ->and(Schema::hasColumn('organizations', 'territorial_unit_id'))->toBeTrue()
-        ->and(Schema::hasColumn('organizations', 'katoottg'))->toBeFalse();
+        ->and(Schema::hasColumn('organizations', 'katoottg'))->toBeFalse()
+        ->and(Schema::hasTable('receptions'))->toBeFalse();
 });
 
 it('imports organizations and resolves their official head and parent', function (): void {
@@ -400,6 +424,15 @@ it('imports organizations and resolves their official head and parent', function
         'short_name' => 'shortName',
         'group' => 'groupName',
         'additional_contacts' => 'additionalContacts',
+        'addressAdminUnitL1' => 'addressAdminUnitL1',
+        'addressAdminUnitL2' => 'addressAdminUnitL2',
+        'addressAdminUnitL3' => 'addressAdminUnitL3',
+        'addressAdminUnitL4' => 'addressAdminUnitL4',
+        'addressPostName' => 'addressPostName',
+        'address_post_code' => 'addressPostCode',
+        'address_thoroughfare' => 'addressThoroughfare',
+        'address_locator_designator' => 'addressLocatorDesignator',
+        'address_locator_name' => 'addressLocatorName',
         'description' => 'description',
         'constituent_doc' => 'constituentDocUrl',
         'homepage' => 'homepage',
@@ -422,6 +455,15 @@ it('imports organizations and resolves their official head and parent', function
             'shortName' => 'Установа',
             'groupName' => 'Місцеві ради',
             'additionalContacts' => 'Кабінет 12, reception@example.com',
+            'addressAdminUnitL1' => 'Інша країна',
+            'addressAdminUnitL2' => 'Інша область',
+            'addressAdminUnitL3' => 'Інший район',
+            'addressAdminUnitL4' => 'Інша громада',
+            'addressPostName' => 'Інше місто',
+            'addressPostCode' => '01001',
+            'addressThoroughfare' => 'Шевченка',
+            'addressLocatorDesignator' => '10',
+            'addressLocatorName' => 'Адміністративна будівля',
             'description' => 'Опис установи',
             'constituentDocUrl' => 'null',
             'homepage' => 'https://example.com',
@@ -455,6 +497,10 @@ it('imports organizations and resolves their official head and parent', function
         ->and($organization->email)->toBe('rada@example.com')
         ->and($organization->phone)->toBe('+380501234567')
         ->and($organization->territorialUnit->is($territorialUnits['settlement']))->toBeTrue()
+        ->and($organization->address_post_code)->toBe('01001')
+        ->and($organization->address_thoroughfare)->toBe('Шевченка')
+        ->and($organization->address_locator_designator)->toBe('10')
+        ->and($organization->address_locator_name)->toBe('Адміністративна будівля')
         ->and($organization->opening_hours)->toBe('Пн 09:00-18:00')
         ->and($organization->availability_restriction)->toBe('За записом')
         ->and($organization->parentOrganization->is($parent))->toBeTrue()
@@ -538,6 +584,10 @@ it('exports organization rows using the structure csv columns', function (): voi
         'availability_restriction' => 'За записом',
         'logo' => 'https://example.com/logo.png',
         'territorial_unit_id' => $territorialUnits['settlement']->getKey(),
+        'address_post_code' => '01001',
+        'address_thoroughfare' => 'Шевченка',
+        'address_locator_designator' => '10',
+        'address_locator_name' => 'Адміністративна будівля',
     ]);
     $person = Person::factory()->create([
         'last_name' => 'Коваль',
@@ -575,15 +625,15 @@ it('exports organization rows using the structure csv columns', function (): voi
         'parentOrganization.edrpou' => 'subOrgOfId',
         'parentOrganization.full_name' => 'subOrgOfName',
         'territorialUnit.katottg_code' => 'CATUTTC',
-        'territorialUnit.parent.parent.parent.name' => 'addressAdminUnitL1',
-        'territorialUnit.parent.parent.name' => 'addressAdminUnitL2',
-        'territorialUnit.parent.name' => 'addressAdminUnitL3',
-        'territorialUnit.name' => 'addressAdminUnitL4',
-        'addressPostName' => 'addressPostName',
-        'addressThoroughfare' => 'addressThoroughfare',
-        'addressLocatorDesignator' => 'addressLocatorDesignator',
-        'addressLocatorName' => 'addressLocatorName',
-        'addressPostCode' => 'addressPostCode',
+        'addressAdminUnitL1' => 'addressAdminUnitL1',
+        'territorialUnit.parent.parent.parent.name' => 'addressAdminUnitL2',
+        'territorialUnit.parent.parent.name' => 'addressAdminUnitL3',
+        'territorialUnit.parent.name' => 'addressAdminUnitL4',
+        'territorialUnit.name' => 'addressPostName',
+        'address_thoroughfare' => 'addressThoroughfare',
+        'address_locator_designator' => 'addressLocatorDesignator',
+        'address_locator_name' => 'addressLocatorName',
+        'address_post_code' => 'addressPostCode',
         'contact_point' => 'contactPointName',
         'email' => 'contactPointEmail',
         'phone' => 'contactPointTelephone',
@@ -605,11 +655,15 @@ it('exports organization rows using the structure csv columns', function (): voi
         '11112222',
         'Батьківська організація',
         'UA01020010010075540',
+        'Україна',
         'Тестова область',
         'Тестовий район',
         'Тестова громада',
         'Тестове село',
-        'null', 'null', 'null', 'null', 'null',
+        'Шевченка',
+        '10',
+        'Адміністративна будівля',
+        '01001',
         'Приймальня',
         'rada@example.com',
         '+380501234567',

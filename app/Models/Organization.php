@@ -22,6 +22,10 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property string|null $email
  * @property string|null $phone
  * @property array<int, array{name: string, value: string}>|null $additional_contacts
+ * @property string|null $address_post_code
+ * @property string|null $address_thoroughfare
+ * @property string|null $address_locator_designator
+ * @property string|null $address_locator_name
  * @property string|null $logo
  * @property int|null $parent_org_id
  * @property int|null $head_id
@@ -44,6 +48,10 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
     'email',
     'phone',
     'additional_contacts',
+    'address_post_code',
+    'address_thoroughfare',
+    'address_locator_designator',
+    'address_locator_name',
     'opening_hours',
     'availability_restriction',
     'logo',

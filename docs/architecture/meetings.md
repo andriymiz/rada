@@ -23,7 +23,6 @@ flowchart LR
     Motion[Agenda item / motion]
     VoteEvent[Recorded vote event]
     Vote[Individual vote]
-    Reception[Reception location]
     ContactPoint[Contact point]
 
     Organization -->|owns| Convocation
@@ -41,8 +40,6 @@ flowchart LR
     Motion -->|may have zero or more| VoteEvent
     VoteEvent -->|records| Vote
     Deputy -. may be identified for .-> Vote
-    Deputy -. may own .-> Reception
-    Employee -. may own .-> Reception
     Deputy -. may own .-> ContactPoint
     Employee -. may own .-> ContactPoint
 ```
@@ -119,24 +116,6 @@ erDiagram
         string position
         text image
         text homepage
-    }
-    RECEPTIONS {
-        int id PK
-        string receptionable_type
-        int receptionable_id
-        string katoottg
-        string address_post_code
-        string address_admin_unit_l1
-        string address_admin_unit_l2
-        string address_admin_unit_l3
-        string address_admin_unit_l4
-        string address_post_name
-        string address_thoroughfare
-        string address_locator_designator
-        string address_locator_building
-        string address_locator_name
-        text opening_hours
-        text availability_restriction
     }
     CONTACT_POINTS {
         int id PK
@@ -240,14 +219,12 @@ erDiagram
     MOTIONS ||--o{ VOTE_EVENTS : may_have
     VOTE_EVENTS ||--o{ VOTES : records
     DEPUTIES o|--o{ VOTES : may_match
-    DEPUTIES ||--o{ RECEPTIONS : may_have
-    OFFICIALS ||--o{ RECEPTIONS : may_have
     USERS ||--o{ IMPORTS : owns
     USERS ||--o{ EXPORTS : owns
     IMPORTS ||--o{ FAILED_IMPORT_ROWS : contains
 ```
 
-`CONTACT_POINTS.contactable_type` and `contactable_id` form Laravel's polymorphic owner reference, not a conventional foreign key. Deputy and official contact points use this relation. `RECEPTIONS.receptionable_type` and `receptionable_id` use the same pattern for reception locations. `DEPUTIES.homepage` stores the deputy's page on the council website. Authentication columns beyond `users.id`, `name`, `email`, and `role` are omitted.
+`CONTACT_POINTS.contactable_type` and `contactable_id` form Laravel's polymorphic owner reference, not a conventional foreign key. Deputy and official contact points use this relation. `DEPUTIES.homepage` stores the deputy's page on the council website. Authentication columns beyond `users.id`, `name`, `email`, and `role` are omitted.
 
 ## Relationship and constraint notes
 
@@ -259,7 +236,6 @@ erDiagram
 - `deputies.convocation_id` is nullable, so a deputy record may exist without an associated convocation. When present, it scopes the deputy term and determines the council organization.
 - `people` stores a person's general identity fields; a person can have multiple `deputies` records, at most one for each convocation. A person's full name is derived from the three name columns and is not stored as a separate `name` column. Deputy-specific `biography`, image, and homepage remain on each term-specific deputy record.
 - `employees` link a person to a council organization and store the employee's position, image, and homepage.
-- `receptions` stores locations through a polymorphic `receptionable` owner. The database does not add a conventional foreign key for this relation; the application owns the relationship integrity.
 - A plenary meeting belongs to exactly one council session and inherits its organization through the session's convocation. A motion belongs to exactly one meeting; `(plenary_meeting_id, number)` and `uid` are unique.
 - A motion may have no recorded vote or multiple `vote_events`. Each vote event belongs to one motion. A vote event can contain votes with or without a matched deputy: `votes.deputy_id` and `voter_identifier` are nullable, while `voter_name` and `option` preserve the imported voter details. `(vote_event_id, deputy_id)` is unique.
 - A roll-call import always belongs to a user and may optionally reference a plenary meeting; its council session is reached through that meeting. It is independent of the motions created while reviewing its parsed results; imports use soft deletion.

@@ -11,7 +11,6 @@ use App\Models\Faction;
 use App\Models\Organization;
 use App\Models\Person;
 use App\Models\PoliticalParty;
-use App\Models\Reception;
 use App\Models\TerritorialUnit;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -84,7 +83,7 @@ it('derives a short political party name without changing the full name', functi
     'phrase inside name' => ['Наша політична партія', 'Наша політична партія'],
 ]);
 
-it('creates a deputy profile without requiring reception details', function () {
+it('creates a deputy profile with its territorial address', function () {
     $convocation = Convocation::factory()->create([
         'label' => 'Дев’яте скликання',
     ]);
@@ -110,6 +109,10 @@ it('creates a deputy profile without requiring reception details', function () {
             'email' => 'deputy@example.com',
             'phone' => '+380501234567',
             ...deputyTerritorialAddressData(),
+            'address_post_code' => '01001',
+            'address_thoroughfare' => 'Шевченка',
+            'address_locator_designator' => '10',
+            'address_locator_name' => 'Адміністративна будівля',
         ])
         ->callMountedTableAction();
 
@@ -128,7 +131,10 @@ it('creates a deputy profile without requiring reception details', function () {
         ->and($deputy->number)->toBe(1)
         ->and($deputy->voting_identifier)->toBe('1')
         ->and($deputy->territorial_unit_id)->toBe(75540)
-        ->and($deputy->reception)->toBeNull()
+        ->and($deputy->address_post_code)->toBe('01001')
+        ->and($deputy->address_thoroughfare)->toBe('Шевченка')
+        ->and($deputy->address_locator_designator)->toBe('10')
+        ->and($deputy->address_locator_name)->toBe('Адміністративна будівля')
         ->and($deputy->getAttributes())->not->toHaveKey('last_name')
         ->and($deputy->getAttributes())->not->toHaveKey('name')
         ->and($deputy->getAttributes())->not->toHaveKey('identifier')
@@ -469,33 +475,6 @@ it('keeps the person and convocation fixed when editing a deputy', function () {
         ->and($deputy->image)->toBe('https://example.gov.ua/photos/updated.png');
 });
 
-it('adds reception details only when requested', function () {
-    $deputy = Deputy::factory()->create();
-
-    livewire(DeputiesRelationManager::class, [
-        'ownerRecord' => $deputy->convocation,
-        'pageClass' => EditConvocation::class,
-    ])
-        ->mountTableAction('edit', $deputy)
-        ->callFormComponentAction('reception-add-section', 'addReception', [
-            'katoottg' => 'UA12345678901234567',
-            'address_post_code' => '01001',
-            'address_admin_unit_l1' => 'Україна',
-            'address_admin_unit_l2' => 'Київська область',
-            'address_post_name' => 'Тестове',
-            'address_thoroughfare' => 'Тестова',
-            'address_locator_designator' => '1',
-        ], formName: 'mountedActionSchema0')
-        ->assertHasNoTableActionErrors();
-
-    $this->assertDatabaseHas(Reception::class, [
-        'receptionable_type' => $deputy->getMorphClass(),
-        'receptionable_id' => $deputy->id,
-        'katoottg' => 'UA12345678901234567',
-        'address_post_name' => 'Тестове',
-    ]);
-});
-
 it('saves contact details directly in the deputy edit form', function () {
     $deputy = Deputy::factory()->create();
     $party = PoliticalParty::factory()->create();
@@ -575,13 +554,10 @@ it('requires email and telephone lists in the deputy form', function (): void {
     expect($deputy->refresh()->email)->toBeNull();
 });
 
-it('updates deputy details without changing its linked person or reception', function () {
+it('updates deputy details without changing its linked person', function () {
     $party = PoliticalParty::factory()->create();
-    $deputy = Deputy::factory()
-        ->has(Reception::factory(), 'reception')
-        ->create(['political_party_id' => $party->id]);
+    $deputy = Deputy::factory()->create(['political_party_id' => $party->id]);
     $personId = $deputy->person_id;
-    $receptionId = $deputy->reception->id;
 
     livewire(DeputiesRelationManager::class, [
         'ownerRecord' => $deputy->convocation,
@@ -598,8 +574,7 @@ it('updates deputy details without changing its linked person or reception', fun
     $deputy->refresh();
 
     expect($deputy->person_id)->toBe($personId)
-        ->and($deputy->biography)->toBe('Оновлена біографія.')
-        ->and($deputy->reception->id)->toBe($receptionId);
+        ->and($deputy->biography)->toBe('Оновлена біографія.');
 });
 
 it('stores the voting identifier and party on each convocation-specific deputy', function () {

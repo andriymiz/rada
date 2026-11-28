@@ -128,6 +128,41 @@ class OrganizationImporter extends Importer
                         ->whereLevel(4)
                         ->first();
                 }),
+            ImportColumn::make('addressAdminUnitL1')
+                ->label('Країна')
+                ->fillRecordUsing(fn (): null => null),
+            ImportColumn::make('addressAdminUnitL2')
+                ->label('Область')
+                ->fillRecordUsing(fn (): null => null),
+            ImportColumn::make('addressAdminUnitL3')
+                ->label('Район')
+                ->fillRecordUsing(fn (): null => null),
+            ImportColumn::make('addressAdminUnitL4')
+                ->label('Громада')
+                ->fillRecordUsing(fn (): null => null),
+            ImportColumn::make('addressPostName')
+                ->label('Населений пункт')
+                ->fillRecordUsing(fn (): null => null),
+            ImportColumn::make('address_post_code')
+                ->label('Поштовий індекс')
+                ->guesses(['addressPostCode'])
+                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+                ->rules(['nullable', 'string', 'max:12']),
+            ImportColumn::make('address_thoroughfare')
+                ->label('Вулиця')
+                ->guesses(['addressThoroughfare'])
+                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+                ->rules(['nullable', 'string', 'max:255']),
+            ImportColumn::make('address_locator_designator')
+                ->label('Номер будинку (об’єкта)')
+                ->guesses(['addressLocatorDesignator'])
+                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+                ->rules(['nullable', 'string', 'max:255']),
+            ImportColumn::make('address_locator_name')
+                ->label('Назва будівлі або її частини')
+                ->guesses(['addressLocatorName'])
+                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+                ->rules(['nullable', 'string', 'max:255']),
             ImportColumn::make('short_name')
                 ->label('Коротка назва')
                 ->guesses(['shortName'])

@@ -6,13 +6,11 @@ use App\Filament\Resources\People\Schemas\PersonForm;
 use App\Models\Employee;
 use App\Models\Person;
 use App\Models\TerritorialUnit;
-use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -76,8 +74,9 @@ class OfficialForm
                     ->simple(TextInput::make('value')->maxLength(255)->required()),
                 Textarea::make('opening_hours')->label('Графік прийому')->maxLength(2048),
                 Textarea::make('availability_restriction')->label('Обмеження доступності')->maxLength(2048),
-                Section::make('Територіальна адреса працівника')
+                Section::make('Адреса прийому громадян')
                     ->columns(2)
+                    ->columnSpanFull()
                     ->schema([
                         Select::make('territorial_unit_level_1')
                             ->label('Область')
@@ -155,76 +154,19 @@ class OfficialForm
                                 $set('territorial_unit_level_2', $territorialUnit->parent?->parent?->getKey());
                                 $set('territorial_unit_level_3', $territorialUnit->parent?->getKey());
                             }),
+                        TextInput::make('address_post_code')
+                            ->label('Поштовий індекс')
+                            ->maxLength(12),
+                        TextInput::make('address_thoroughfare')
+                            ->label('Вулиця')
+                            ->maxLength(255),
+                        TextInput::make('address_locator_designator')
+                            ->label('Номер будинку (об’єкта)')
+                            ->maxLength(255),
+                        TextInput::make('address_locator_name')
+                            ->label('Назва будівлі або її частини')
+                            ->maxLength(255),
                     ]),
-                Section::make('Місце прийому')
-                    ->columnSpanFull()
-                    ->relationship(
-                        'reception',
-                        fn (?Employee $record): bool => $record?->reception()->exists() ?? false,
-                    )
-                    ->visible(fn (?Employee $record): bool => $record?->reception()->exists() ?? false)
-                    ->schema(self::receptionFields()),
-                Section::make('Місце прийому')
-                    ->columnSpanFull()
-                    ->key('reception-add-section')
-                    ->description('За потреби додайте адресу прийому працівника.')
-                    ->footerActions([
-                        Action::make('addReception')
-                            ->label('Додати місце прийому')
-                            ->schema(self::receptionFields())
-                            ->action(fn (array $data, Employee $record) => $record->reception()->create($data)),
-                    ])
-                    ->visible(fn (?Employee $record): bool => $record !== null && ! $record->reception()->exists()),
             ]);
-    }
-
-    /**
-     * @return array<int, Component>
-     */
-    private static function receptionFields(): array
-    {
-        return [
-            TextInput::make('katoottg')
-                ->label('Код КАТОТТГ')
-                ->required()
-                ->maxLength(19),
-            TextInput::make('address_post_code')
-                ->label('Поштовий індекс')
-                ->required()
-                ->maxLength(12),
-            TextInput::make('address_admin_unit_l1')
-                ->label('Країна')
-                ->default('Україна')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l2')
-                ->label('Область')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l3')
-                ->label('Район')
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l4')
-                ->label('Територіальна громада')
-                ->maxLength(255),
-            TextInput::make('address_post_name')
-                ->label('Населений пункт')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_thoroughfare')
-                ->label('Вулиця')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_locator_designator')
-                ->label('Номер будинку')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_locator_building')
-                ->label('Номер корпусу')
-                ->maxLength(255),
-            TextInput::make('address_locator_name')
-                ->label('Назва будівлі чи приміщення')
-                ->maxLength(255),
-        ];
     }
 }

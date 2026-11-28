@@ -9,9 +9,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string|null $address_thoroughfare
+ * @property string|null $address_locator_designator
+ * @property string|null $address_locator_name
+ * @property string|null $address_post_code
+ */
 #[Fillable([
     'uid', 'organization_id', 'head_id', 'parent_unit_id', 'full_name', 'short_name', 'description',
     'constituent_doc', 'homepage', 'territorial_unit_id', 'contact_point', 'email', 'phone', 'additional_contacts',
+    'address_post_code', 'address_thoroughfare', 'address_locator_designator', 'address_locator_name',
     'opening_hours', 'availability_restriction',
 ])]
 class OrganizationUnit extends Model

@@ -117,6 +117,10 @@ class OrganizationUnitsRelationManager extends RelationManager
                         $set('territorial_unit_level_2', $territorialUnit->parent?->parent?->getKey());
                         $set('territorial_unit_level_3', $territorialUnit->parent?->getKey());
                     }),
+                TextInput::make('address_post_code')->label('Поштовий індекс')->maxLength(12),
+                TextInput::make('address_thoroughfare')->label('Вулиця')->maxLength(255),
+                TextInput::make('address_locator_designator')->label('Номер будинку (об’єкта)')->maxLength(255),
+                TextInput::make('address_locator_name')->label('Назва будівлі або її частини')->maxLength(255),
                 Select::make('head_id')
                     ->label('Керівник')
                     ->relationship('head', 'position', modifyQueryUsing: fn (Builder $query): Builder => $query

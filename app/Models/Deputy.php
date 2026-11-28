@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +24,10 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $email
  * @property string|null $phone
  * @property array<int, array{name: string, value: string}>|null $additional_contacts
+ * @property string|null $address_post_code
+ * @property string|null $address_thoroughfare
+ * @property string|null $address_locator_designator
+ * @property string|null $address_locator_name
  * @property Carbon|null $start_date
  * @property-read TerritorialUnit|null $territorialUnit
  */
@@ -50,6 +53,10 @@ use Illuminate\Validation\ValidationException;
     'email',
     'phone',
     'additional_contacts',
+    'address_post_code',
+    'address_thoroughfare',
+    'address_locator_designator',
+    'address_locator_name',
     'opening_hours',
     'availability_restriction',
 ])]
@@ -148,11 +155,5 @@ class Deputy extends Model
     public function votes(): HasMany
     {
         return $this->hasMany(Vote::class);
-    }
-
-    /** @return MorphOne<Reception, $this> */
-    public function reception(): MorphOne
-    {
-        return $this->morphOne(Reception::class, 'receptionable');
     }
 }

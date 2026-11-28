@@ -98,8 +98,7 @@ class DeputyForm
                             ->link(),
                     ])
                         ->extraAttributes(['class' => 'items-baseline']),
-                ])
-                ->columnSpanFull(),
+                ]),
             Grid::make(2)
                 ->columns(['default' => 1, 'md' => 2])
                 ->schema([
@@ -108,6 +107,7 @@ class DeputyForm
                         ->relationship('politicalParty', 'name')
                         ->required()
                         ->searchable()
+                        ->preload()
                         ->options(fn (): array => PoliticalParty::query()
                             ->orderBy('name')
                             ->pluck('name', 'id')
@@ -233,7 +233,7 @@ class DeputyForm
                         ->visible(fn (Get $get): bool => filled($get('permanent_commission_id'))),
                 ])
                 ->columnSpanFull(),
-            Section::make('Територіальна адреса депутата')
+            Section::make('Адреса прийому громадян')
                 ->columns(2)
                 ->schema([
                     Select::make('territorial_unit_level_1')
@@ -312,25 +312,19 @@ class DeputyForm
                             $set('territorial_unit_level_2', $territorialUnit->parent?->parent?->getKey());
                             $set('territorial_unit_level_3', $territorialUnit->parent?->getKey());
                         }),
+                    TextInput::make('address_post_code')
+                        ->label('Поштовий індекс')
+                        ->maxLength(12),
+                    TextInput::make('address_thoroughfare')
+                        ->label('Вулиця')
+                        ->maxLength(255),
+                    TextInput::make('address_locator_designator')
+                        ->label('Номер будинку (об’єкта)')
+                        ->maxLength(255),
+                    TextInput::make('address_locator_name')
+                        ->label('Назва будівлі або її частини')
+                        ->maxLength(255),
                 ]),
-            Section::make('Місце прийому')
-                ->relationship(
-                    'reception',
-                    fn (?Deputy $record): bool => $record?->reception()->exists() ?? false,
-                )
-                ->visible(fn (?Deputy $record): bool => $record?->reception()->exists() ?? false)
-                ->columns(2)
-                ->schema(self::receptionFields()),
-            Section::make('Місце прийому')
-                ->key('reception-add-section')
-                ->description('За потреби додайте адресу прийому депутата.')
-                ->footerActions([
-                    Action::make('addReception')
-                        ->label('Додати місце прийому')
-                        ->schema(self::receptionFields())
-                        ->action(fn (array $data, Deputy $record) => $record->reception()->create($data)),
-                ])
-                ->visible(fn (?Deputy $record): bool => $record !== null && ! $record->reception()->exists()),
             Repeater::make('social_accounts')
                 ->label('Соціальні мережі')
                 ->columnSpanFull()
@@ -390,55 +384,5 @@ class DeputyForm
         }
 
         return $parentRecord;
-    }
-
-    /**
-     * @return array<int, TextInput>
-     */
-    private static function receptionFields(): array
-    {
-        return [
-            TextInput::make('katoottg')
-                ->label('Код КАТОТТГ')
-                ->required()
-                ->maxLength(19),
-            TextInput::make('address_post_code')
-                ->label('Поштовий індекс')
-                ->required()
-                ->maxLength(12),
-            TextInput::make('address_admin_unit_l1')
-                ->label('Країна')
-                ->default('Україна')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l2')
-                ->label('Область')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l3')
-                ->label('Район')
-                ->maxLength(255),
-            TextInput::make('address_admin_unit_l4')
-                ->label('Територіальна громада')
-                ->maxLength(255),
-            TextInput::make('address_post_name')
-                ->label('Населений пункт')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_thoroughfare')
-                ->label('Вулиця')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_locator_designator')
-                ->label('Номер будинку')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('address_locator_building')
-                ->label('Номер корпусу')
-                ->maxLength(255),
-            TextInput::make('address_locator_name')
-                ->label('Назва будівлі чи приміщення')
-                ->maxLength(255),
-        ];
     }
 }
