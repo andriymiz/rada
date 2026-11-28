@@ -62,6 +62,18 @@ class TerritorialUnit extends Model
         });
     }
 
+    public function formattedName(): string
+    {
+        $prefix = match ($this->category) {
+            TerritorialUnitCategory::City => 'м.',
+            TerritorialUnitCategory::Settlement, TerritorialUnitCategory::Village => 'с.',
+            default => throw new \LogicException('Only settlements have a formatted settlement name.'),
+        };
+        $regionName = $this->parent?->parent?->name;
+
+        return $prefix.' '.$this->name.($regionName === null ? '' : ', '.$regionName).' район';
+    }
+
     /**
      * @return BelongsTo<TerritorialUnit, $this>
      */

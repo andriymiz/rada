@@ -33,32 +33,54 @@ function createOrganizationTerritorialUnitHierarchy(): array
         'system_number' => 13043,
         'katottg_code' => 'UA01000000000013043',
         'category' => TerritorialUnitCategory::FirstLevel,
-        'name' => 'Тестова область',
+        'name' => 'Тестова',
     ]);
     $district = TerritorialUnit::query()->create([
         'system_number' => 22387,
         'parent_number' => $region->getKey(),
         'katottg_code' => 'UA01020000000022387',
         'category' => TerritorialUnitCategory::SecondLevel,
-        'name' => 'Тестовий район',
+        'name' => 'Тестовий',
     ]);
     $community = TerritorialUnit::query()->create([
         'system_number' => 48857,
         'parent_number' => $district->getKey(),
         'katottg_code' => 'UA01020010000048857',
         'category' => TerritorialUnitCategory::ThirdLevel,
-        'name' => 'Тестова громада',
+        'name' => 'Тестова',
     ]);
     $settlement = TerritorialUnit::query()->create([
         'system_number' => 75540,
         'parent_number' => $community->getKey(),
         'katottg_code' => 'UA01020010010075540',
         'category' => TerritorialUnitCategory::Village,
-        'name' => 'Тестове село',
+        'name' => 'Тестове',
     ]);
 
     return compact('region', 'district', 'community', 'settlement');
 }
+
+it('formats settlement labels with a type prefix and region', function (): void {
+    $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    $city = TerritorialUnit::query()->create([
+        'system_number' => 75541,
+        'parent_number' => $territorialUnits['community']->getKey(),
+        'katottg_code' => 'UA01020010010075541',
+        'category' => TerritorialUnitCategory::City,
+        'name' => 'Тестове',
+    ]);
+    $settlement = TerritorialUnit::query()->create([
+        'system_number' => 75542,
+        'parent_number' => $territorialUnits['community']->getKey(),
+        'katottg_code' => 'UA01020010010075542',
+        'category' => TerritorialUnitCategory::Settlement,
+        'name' => 'Тестове',
+    ]);
+
+    expect($territorialUnits['settlement']->formattedName())->toBe('с. Тестове, Тестовий район')
+        ->and($city->formattedName())->toBe('м. Тестове, Тестовий район')
+        ->and($settlement->formattedName())->toBe('с. Тестове, Тестовий район');
+});
 
 /**
  * @return array<string, int>
@@ -66,9 +88,6 @@ function createOrganizationTerritorialUnitHierarchy(): array
 function officialTerritorialAddressData(): array
 {
     return [
-        'territorial_unit_level_1' => 13043,
-        'territorial_unit_level_2' => 22387,
-        'territorial_unit_level_3' => 48857,
         'territorial_unit_id' => 75540,
     ];
 }
@@ -107,15 +126,13 @@ it('lists organizations and creates and edits their profile details', function (
             'opening_hours' => 'Пн 09:00-18:00',
             'availability_restriction' => 'За записом',
             'logo' => 'https://example.com/logo.png',
+            'territorial_unit_id' => $territorialUnits['settlement']->getKey(),
             'address_post_code' => '01001',
             'address_thoroughfare' => 'Шевченка',
             'address_locator_designator' => '10',
             'address_locator_name' => 'Адміністративна будівля',
         ])
-        ->set('data.territorial_unit_level_1', $territorialUnits['region']->getKey())
-        ->set('data.territorial_unit_level_2', $territorialUnits['district']->getKey())
-        ->set('data.territorial_unit_level_3', $territorialUnits['community']->getKey())
-        ->set('data.territorial_unit_id', $territorialUnits['settlement']->getKey())
+        ->assertSee('с. Тестове, Тестовий район')
         ->call('create')
         ->assertHasNoFormErrors()
         ->assertNotified();
@@ -205,9 +222,6 @@ it('requires a complete territorial address in the organization form', function 
         ])
         ->call('create')
         ->assertHasFormErrors([
-            'territorial_unit_level_1',
-            'territorial_unit_level_2',
-            'territorial_unit_level_3',
             'territorial_unit_id',
         ]);
 
@@ -656,10 +670,10 @@ it('exports organization rows using the structure csv columns', function (): voi
         'Батьківська організація',
         'UA01020010010075540',
         'Україна',
-        'Тестова область',
-        'Тестовий район',
-        'Тестова громада',
-        'Тестове село',
+        'Тестова',
+        'Тестовий',
+        'Тестова',
+        'Тестове',
         'Шевченка',
         '10',
         'Адміністративна будівля',

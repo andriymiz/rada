@@ -476,9 +476,6 @@ it('creates a deputy through the selected convocation relationship', function ()
         'biography' => 'Біографія депутата.',
         'email' => 'deputy@example.com',
         'phone' => '+380501234567',
-        'territorial_unit_level_1' => 13043,
-        'territorial_unit_level_2' => 22387,
-        'territorial_unit_level_3' => 48857,
         'territorial_unit_id' => 75540,
     ])
         ->assertHasNoFormErrors();

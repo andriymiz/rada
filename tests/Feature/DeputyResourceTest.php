@@ -62,9 +62,6 @@ function createDeputyTerritorialUnitHierarchy(): void
 function deputyTerritorialAddressData(): array
 {
     return [
-        'territorial_unit_level_1' => 13043,
-        'territorial_unit_level_2' => 22387,
-        'territorial_unit_level_3' => 48857,
         'territorial_unit_id' => 75540,
     ];
 }
