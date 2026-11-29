@@ -28,7 +28,6 @@ class DeputyImporter extends Importer
                 ->label('Порядковий номер')
                 ->guesses(['number', 'id'])
                 ->integer()
-                ->requiredMapping()
                 ->rules(['required', 'integer', 'min:1']),
 
             ImportColumn::make('voting_identifier')
@@ -40,27 +39,23 @@ class DeputyImporter extends Importer
             ImportColumn::make('last_name')
                 ->label('Прізвище')
                 ->guesses(['familyName'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('first_name')
                 ->label('Імʼя')
                 ->guesses(['name'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('middle_name')
                 ->label('По батькові')
                 ->guesses(['additionalName'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('gender')
                 ->label('Стать')
-                ->requiredMapping()
                 ->enum(Gender::class)
                 ->rules(['required'])
                 ->fillRecordUsing(fn (): null => null),
@@ -68,7 +63,6 @@ class DeputyImporter extends Importer
             ImportColumn::make('date_of_birth')
                 ->label('Дата народження')
                 ->guesses(['birthDate'])
-                ->requiredMapping()
                 ->rules(['required', 'date'])
                 ->fillRecordUsing(fn (): null => null),
 
@@ -79,12 +73,10 @@ class DeputyImporter extends Importer
 
             ImportColumn::make('biography')
                 ->label('Біографічні дані')
-                ->requiredMapping()
                 ->rules(['required', 'string']),
 
             ImportColumn::make('partyName')
                 ->label('Назва партії')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
@@ -97,15 +89,12 @@ class DeputyImporter extends Importer
             ImportColumn::make('phone')
                 ->label('Телефон')
                 ->guesses(['telephone'])
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizePhoneCastState(...))
                 ->rules(['required', 'string', 'max:255', 'not_regex:/,/']),
 
             ImportColumn::make('email')
                 ->label('Електронна пошта')
                 ->guesses(['email'])
-                ->requiredMapping()
-                ->castStateUsing(ImportHelper::normalizeEmailCastState(...))
                 ->rules(['required', 'email', 'max:255']),
 
             ImportColumn::make('homepage')
@@ -150,6 +139,7 @@ class DeputyImporter extends Importer
             ImportColumn::make('start_date')
                 ->label('Дата початку')
                 ->guesses(['startDate'])
+                ->requiredMapping(false)
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->ignoreBlankState()
                 ->rules(['nullable', 'date']),
@@ -177,7 +167,6 @@ class DeputyImporter extends Importer
             ImportColumn::make('territorialUnit')
                 ->label('КАТОТТГ')
                 ->guesses(['CATUTTC'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'size:19'])
                 ->relationship(resolveUsing: fn (array $data): ?TerritorialUnit => TerritorialUnit::query()
                     ->where('katottg_code', $data['territorialUnit'])

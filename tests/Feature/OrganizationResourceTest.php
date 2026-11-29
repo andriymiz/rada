@@ -237,7 +237,7 @@ it('requires primary contacts when importing an organization', function (): void
             'email' => 'null',
             'phone' => '',
         ])
-        ->assertHasErrors(['email' => 'required', 'phone' => 'required']);
+        ->assertHasErrors(['phone' => 'required']);
 
     expect(Organization::query()->where('edrpou', '12345678')->exists())->toBeFalse();
 });

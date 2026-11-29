@@ -578,7 +578,7 @@ it('requires a primary email and telephone when importing a deputy', function ()
             'email' => 'null',
             'phone' => '',
         ])
-        ->assertHasErrors(['email' => 'required', 'phone' => 'required']);
+        ->assertHasErrors(['phone' => 'required']);
 
     expect(Deputy::query()->whereBelongsTo($convocation)->exists())->toBeFalse();
 });

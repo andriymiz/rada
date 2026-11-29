@@ -41,13 +41,6 @@ class ImportHelper
         return str_starts_with($phone, '380') ? '+'.$phone : $state;
     }
 
-    public static function normalizeEmailCastState(mixed $state, mixed $originalState): mixed
-    {
-        $state = self::normalizeNullCastState($state, $originalState);
-
-        return is_string($state) ? trim($state) : $state;
-    }
-
     /**
      * @return array<int, string|null>
      */

@@ -24,19 +24,19 @@ class OrganizationUnitImporter extends Importer
     public static function getColumns(): array
     {
         return [
-            ImportColumn::make('uid')->label('Ідентифікатор')->requiredMapping()->rules(['required', 'string', 'max:255']),
-            ImportColumn::make('full_name')->label('Назва')->guesses(['name'])->requiredMapping()->rules(['required', 'string', 'max:255']),
-            ImportColumn::make('description')->label('Опис')->requiredMapping()->rules(['required', 'string', 'max:300']),
+            ImportColumn::make('uid')->label('Ідентифікатор')->rules(['required', 'string', 'max:255']),
+            ImportColumn::make('full_name')->label('Назва')->guesses(['name'])->rules(['required', 'string', 'max:255']),
+            ImportColumn::make('description')->label('Опис')->rules(['required', 'string', 'max:300']),
             ImportColumn::make('constituent_doc')->label('Установчий документ')->guesses(['constituentDocUrl'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'url:http,https', 'max:2048']),
             ImportColumn::make('homepage')->label('Веб-сторінка')
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'url:http,https', 'max:2048']),
-            ImportColumn::make('headName')->label('Ім’я керівника')->requiredMapping()->rules(['required', 'string', 'max:255'])
+            ImportColumn::make('headName')->label('Ім’я керівника')->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('headPost')->label('Посада керівника')->requiredMapping()->rules(['required', 'string', 'max:255'])
+            ImportColumn::make('headPost')->label('Посада керівника')->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
             ImportColumn::make('organization')->label('Код організації')->guesses(['unitOfId'])
-                ->requiredMapping()->rules(['required', 'string', 'size:8'])
+                ->rules(['required', 'string', 'size:8'])
                 ->relationship(resolveUsing: 'edrpou'),
             ImportColumn::make('parentUnit')->label('Ідентифікатор батьківського підрозділу')->guesses(['subUnitOfId'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:255'])
@@ -48,7 +48,7 @@ class OrganizationUnitImporter extends Importer
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
             ImportColumn::make('territorialUnit')->label('КАТОТТГ')->guesses(['CATUTTC'])
-                ->requiredMapping()->rules(['required', 'string', 'size:19'])
+                ->rules(['required', 'string', 'size:19'])
                 ->relationship(resolveUsing: fn (array $data): ?TerritorialUnit => TerritorialUnit::query()
                     ->where('katottg_code', $data['territorialUnit'])
                     ->whereLevel(4)
@@ -67,12 +67,11 @@ class OrganizationUnitImporter extends Importer
             ImportColumn::make('address_locator_name')->label('Назва будівлі або її частини')->guesses(['addressLocatorName'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:255']),
             ImportColumn::make('contact_point')->label('Контактна особа або підрозділ')->guesses(['contactPointName'])
-                ->requiredMapping()->rules(['required', 'string', 'max:255']),
+                ->rules(['required', 'string', 'max:255']),
             ImportColumn::make('email')->label('Електронна пошта')->guesses(['contactPointEmail'])
-                ->requiredMapping()->castStateUsing(ImportHelper::normalizeEmailCastState(...))
                 ->rules(['required', 'email', 'max:255']),
             ImportColumn::make('phone')->label('Телефон')->guesses(['contactPointTelephone'])
-                ->requiredMapping()->castStateUsing(ImportHelper::normalizePhoneCastState(...))
+                ->castStateUsing(ImportHelper::normalizePhoneCastState(...))
                 ->rules(['required', 'string', 'max:255', 'not_regex:/,/']),
             ImportColumn::make('opening_hours')->label('Графік прийому')->guesses(['openingHours'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:2048']),

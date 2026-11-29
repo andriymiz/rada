@@ -56,7 +56,7 @@ it('imports an official from the posts csv row', function (): void {
     OfficialImporter::test(columnMap: [
         'name' => 'name',
         'gender' => 'gender',
-        'positionName' => 'positionName',
+        'position' => 'positionName',
         'orgId' => 'orgId',
         'orgName' => 'orgName',
         'territorialUnit' => 'territorialUnit',
@@ -69,15 +69,15 @@ it('imports an official from the posts csv row', function (): void {
         'address_thoroughfare' => 'addressThoroughfare',
         'address_locator_designator' => 'addressLocatorDesignator',
         'address_locator_name' => 'addressLocatorName',
-        'img' => 'img',
+        'image' => 'img',
         'homepage' => 'homepage',
-        'socialAccount' => 'socialAccount',
+        'social_accounts' => 'socialAccount',
         'phone' => 'phone',
         'email' => 'email',
         'unitId' => 'unitId',
         'unitName' => 'unitName',
-        'openingHours' => 'openingHours',
-        'availabilityRestriction' => 'availabilityRestriction',
+        'opening_hours' => 'openingHours',
+        'availability_restriction' => 'availabilityRestriction',
     ])
         ->import([
             'name' => 'Максимів Руслан Сергійович',
@@ -143,7 +143,7 @@ it('rejects imported territorial units that are not level four', function (): vo
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '04058410',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01000000000013043',
@@ -163,13 +163,13 @@ it('treats string null values as absent without changing other strings', functio
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '04058410',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
-            'img' => $nullValue,
+            'image' => $nullValue,
             'homepage' => 'https://example.com/null',
-            'socialAccount' => $nullValue,
+            'social_accounts' => $nullValue,
             'phone' => '+380501234567',
             'email' => 'official@example.com',
         ])
@@ -195,7 +195,7 @@ it('treats a null homepage as absent', function (): void {
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '04058410',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
@@ -216,11 +216,11 @@ it('requires a primary email and telephone when importing an official', function
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '04058410',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
-            'email' => 'null',
+            'email' => '',
             'phone' => '',
         ])
         ->assertHasErrors(['email' => 'required', 'phone' => 'required']);
@@ -236,7 +236,7 @@ it('rejects comma-separated contacts in singular fields', function (): void {
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
@@ -255,7 +255,7 @@ it('rejects multiple email addresses and telephone numbers in singular fields', 
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
@@ -275,11 +275,11 @@ it('imports multiple social accounts from an officials csv row', function (): vo
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
-            'socialAccount' => 'https://facebook.com/koval, https://instagram.com/koval',
+            'social_accounts' => 'https://facebook.com/koval, https://instagram.com/koval',
             'phone' => '+380501234567',
             'email' => 'official@example.com',
         ])
@@ -299,7 +299,7 @@ it('rejects a null string in the singular email field', function (): void {
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
@@ -318,7 +318,7 @@ it('imports names with missing or additional parts', function (string $name, str
         ->import([
             'name' => $name,
             'gender' => '1',
-            'positionName' => 'Міський голова',
+            'position' => 'Міський голова',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
@@ -361,15 +361,15 @@ it('updates the matching official in the requested organization', function (): v
         ->import([
             'name' => 'Коваль Олена',
             'gender' => '2',
-            'positionName' => 'Нова посада',
+            'position' => 'Нова посада',
             'orgId' => '12345678',
             'orgName' => 'Міська рада',
             'territorialUnit' => 'UA01020010010075540',
             'email' => 'new@example.com',
             'phone' => '+380674445566',
-            'socialAccount' => 'https://example.com/new',
-            'openingHours' => 'Новий графік',
-            'availabilityRestriction' => 'Нові обмеження',
+            'social_accounts' => 'https://example.com/new',
+            'opening_hours' => 'Новий графік',
+            'availability_restriction' => 'Нові обмеження',
         ])
         ->assertImported();
 

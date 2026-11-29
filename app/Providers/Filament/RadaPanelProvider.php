@@ -12,6 +12,7 @@ use Filament\Actions\DetachAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\ImportAction;
+use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
@@ -82,6 +83,9 @@ class RadaPanelProvider extends PanelProvider
         });
         ExportColumn::configureUsing(function (ExportColumn $column): void {
             $column->default('null')->preventFormulaInjection();
+        });
+        ImportColumn::configureUsing(function (ImportColumn $column): void {
+            $column->requiredMapping();
         });
         Repeater::configureUsing(function (Repeater $repeater): void {
             $repeater->reorderable(false)

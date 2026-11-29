@@ -27,13 +27,11 @@ class DatasetImporter extends Importer
                 ->label('Ідентифікатор набору')
                 ->guesses(['uid'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->requiredMapping()
                 ->rules(['nullable', 'uuid']),
 
             ImportColumn::make('external_title')
                 ->label('Повна Назва')
                 ->guesses(['title'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:500'])
                 ->fillRecordUsing(function (Dataset $record, string $state): void {
                     if (! $record->exists || blank($record->title)) {
@@ -43,7 +41,6 @@ class DatasetImporter extends Importer
 
             ImportColumn::make('description')
                 ->label('Опис')
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'required_with:external_id', 'string'])
                 ->fillRecordUsing(fn (): null => null),
@@ -52,7 +49,6 @@ class DatasetImporter extends Importer
                 ->label('Частота оновлення')
                 ->guesses(['accrualPeriodicity'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->requiredMapping()
                 ->rules(['nullable', 'required_with:external_id', Rule::in($frequencyCases->map->getLabel()->all())])
                 ->fillRecordUsing(function (DatasetImporter $importer, ?string $state): void {
                     $importer->data['accrual_periodicity'] = filled($state)
@@ -67,7 +63,6 @@ class DatasetImporter extends Importer
             ImportColumn::make('keywords')
                 ->label('Ключові слова')
                 ->multiple(',')
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'required_with:external_id', 'array'])
                 ->nestedRecursiveRules(['required', 'string'])
@@ -75,7 +70,6 @@ class DatasetImporter extends Importer
 
             ImportColumn::make('purpose')
                 ->label('Підстава та призначення збору інформації')
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'required_with:external_id', 'string'])
                 ->fillRecordUsing(fn (): null => null),
@@ -83,14 +77,12 @@ class DatasetImporter extends Importer
             ImportColumn::make('publisher')
                 ->label('Ідентифікатор розпорядника')
                 ->guesses(['publisherId'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:8'])
                 ->relationship(resolveUsing: 'edrpou'),
 
             ImportColumn::make('contact_point_name')
                 ->label('Відповідальна особа (ПІБ)')
                 ->guesses(['contactPointName'])
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'required_with:external_id', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
@@ -99,13 +91,13 @@ class DatasetImporter extends Importer
                 ->label('Електронна пошта контактної особи')
                 ->guesses(['contactPointEmail'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->requiredMapping()
                 ->rules(['nullable', 'required_with:external_id', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('internal_title')
                 ->label('Внутрішня назва')
                 ->guesses(['internalTitle'])
+                ->requiredMapping(false)
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'string', 'max:500'])
                 ->fillRecordUsing(function (Dataset $record, mixed $state): void {
@@ -117,18 +109,21 @@ class DatasetImporter extends Importer
             ImportColumn::make('status')
                 ->label('Статус')
                 ->guesses(['status'])
+                ->requiredMapping(false)
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', Rule::enum(DatasetStatus::class)]),
 
             ImportColumn::make('status_note')
                 ->label('Примітка до статусу')
                 ->guesses(['statusNote'])
+                ->requiredMapping(false)
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'string']),
 
             ImportColumn::make('info_owner')
                 ->label('Внутрішній розпорядник')
                 ->guesses(['infoOwner'])
+                ->requiredMapping(false)
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'string', 'max:255']),
         ];

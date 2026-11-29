@@ -21,37 +21,30 @@ class TerritorialUnitImporter extends Importer
         return [
             ImportColumn::make('1')
                 ->label('Перший рівень')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'regex:/^UA\d{17}$/'])
                 ->fillRecordUsing(self::recordByLevel(...)),
             ImportColumn::make('2')
                 ->label('Другий рівень')
-                ->requiredMapping()
                 ->rules(['nullable', 'string', 'regex:/^UA\d{17}$/'])
                 ->fillRecordUsing(self::recordByLevel(...)),
             ImportColumn::make('3')
                 ->label('Третій рівень')
-                ->requiredMapping()
                 ->rules(['nullable', 'string', 'regex:/^UA\d{17}$/'])
                 ->fillRecordUsing(self::recordByLevel(...)),
             ImportColumn::make('4')
                 ->label('Четвертий рівень')
-                ->requiredMapping()
                 ->rules(['nullable', 'string', 'regex:/^UA\d{17}$/'])
                 ->fillRecordUsing(self::recordByLevel(...)),
             ImportColumn::make('5')
                 ->label('Додатковий рівень')
-                ->requiredMapping()
                 ->rules(['nullable', 'string', 'regex:/^UA\d{17}$/'])
                 ->fillRecordUsing(self::recordByLevel(...)),
             ImportColumn::make('category')
                 ->label('Категорія об’єкта')
-                ->requiredMapping()
                 ->enum(TerritorialUnitCategory::class)
                 ->rules(['required', 'string']),
             ImportColumn::make('name')
                 ->label('Назва об’єкта')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255']),
         ];
     }

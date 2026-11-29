@@ -24,84 +24,69 @@ class OfficialImporter extends Importer
         return [
             ImportColumn::make('name')
                 ->label('ПІБ')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('gender')
                 ->label('Стать')
-                ->requiredMapping()
                 ->enum(Gender::class)
                 ->rules(['required'])
                 ->fillRecordUsing(fn (): null => null),
 
-            ImportColumn::make('positionName')
+            ImportColumn::make('position')
                 ->label('Посада')
-                ->requiredMapping()
-                ->rules(['required', 'string', 'max:255'])
-                ->fillRecordUsing(fn (): null => null),
+                ->guesses(['positionName'])
+                ->rules(['required', 'string', 'max:255']),
 
             ImportColumn::make('orgId')
                 ->label('Код організації')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:8'])
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('orgName')
                 ->label('Назва організації')
-                ->requiredMapping()
                 ->rules(['required', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
 
-            ImportColumn::make('img')
+            ImportColumn::make('image')
                 ->label('Фото')
+                ->guesses(['img'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'url', 'max:2048'])
-                ->fillRecordUsing(function (Employee $record, mixed $state): void {
-                    $record->image = $state;
-                }),
+                ->rules(['nullable', 'url', 'max:2048']),
 
             ImportColumn::make('homepage')
                 ->label('Домашня сторінка')
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'url', 'max:2048']),
 
-            ImportColumn::make('socialAccount')
+            ImportColumn::make('social_accounts')
                 ->label('Соціальна мережа')
+                ->guesses(['socialAccount'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->multiple(',')
                 ->rules(['nullable', 'array'])
-                ->nestedRecursiveRules(['url:http,https', 'max:2048'])
-                ->fillRecordUsing(fn (Employee $record, mixed $state) => $record->social_accounts = $state),
+                ->nestedRecursiveRules(['url:http,https', 'max:2048']),
 
             ImportColumn::make('phone')
                 ->label('Телефон')
                 ->guesses(['telephone'])
-                ->requiredMapping()
                 ->castStateUsing(ImportHelper::normalizePhoneCastState(...))
                 ->rules(['required', 'string', 'max:255', 'not_regex:/,/']),
 
             ImportColumn::make('email')
                 ->label('Електронна пошта')
                 ->guesses(['email'])
-                ->requiredMapping()
-                ->castStateUsing(ImportHelper::normalizeEmailCastState(...))
                 ->rules(['required', 'email', 'max:255']),
 
-            ImportColumn::make('unitId')
-                ->label('Код підрозділу')
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+            ImportColumn::make('unitId')->label('Код підрозділу')
                 ->fillRecordUsing(fn (): null => null),
 
-            ImportColumn::make('unitName')
-                ->label('Назва підрозділу')
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+            ImportColumn::make('unitName')->label('Назва підрозділу')
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('territorialUnit')
                 ->label('КАТОТТГ')
                 ->guesses(['CATUTTC'])
-                ->requiredMapping()
                 ->rules(['required', 'string', 'size:19'])
                 ->relationship(resolveUsing: fn (array $data): ?TerritorialUnit => TerritorialUnit::query()
                     ->where('katottg_code', $data['territorialUnit'])
@@ -143,17 +128,17 @@ class OfficialImporter extends Importer
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'string', 'max:255']),
 
-            ImportColumn::make('openingHours')
+            ImportColumn::make('opening_hours')
                 ->label('Графік прийому')
+                ->guesses(['openingHours'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:2048'])
-                ->fillRecordUsing(fn (Employee $record, mixed $state) => $record->opening_hours = $state),
+                ->rules(['nullable', 'string', 'max:2048']),
 
-            ImportColumn::make('availabilityRestriction')
+            ImportColumn::make('availability_restriction')
                 ->label('Обмеження доступності')
+                ->guesses(['availabilityRestriction'])
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:2048'])
-                ->fillRecordUsing(fn (Employee $record, mixed $state) => $record->availability_restriction = $state),
+                ->rules(['nullable', 'string', 'max:2048']),
         ];
     }
 
@@ -186,7 +171,6 @@ class OfficialImporter extends Importer
 
         $employee->person()->associate($person);
         $employee->organization()->associate($this->resolveOrganization());
-        $employee->position = $this->data['positionName'] ?? '';
         $employee->is_post = true;
     }
 
