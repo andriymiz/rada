@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Listeners\PrepareDatasetRegister;
+use App\Listeners\ExportListener;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Support\Facades\Date;
@@ -27,8 +27,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Export::creating([PrepareDatasetRegister::class, 'onCreating']);
-        Export::updated([PrepareDatasetRegister::class, 'onUpdated']);
+        Export::creating([ExportListener::class, 'onCreating']);
+        Export::updated([ExportListener::class, 'onUpdated']);
     }
 
     /**

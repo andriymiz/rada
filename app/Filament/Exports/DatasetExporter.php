@@ -4,22 +4,11 @@ namespace App\Filament\Exports;
 
 use App\Models\Dataset;
 use Filament\Actions\Exports\ExportColumn;
-use Filament\Actions\Exports\Exporter;
-use Filament\Actions\Exports\Models\Export;
-use Filament\Forms\Components\Checkbox;
 use Illuminate\Database\Eloquent\Builder;
 
-class DatasetExporter extends Exporter
+class DatasetExporter extends BaseExporter
 {
     protected static ?string $model = Dataset::class;
-
-    public static function getOptionsFormComponents(): array
-    {
-        return [
-            Checkbox::make('upload_to_portal')
-                ->label('Автоматично завантажити register.csv на портал відкритих даних'),
-        ];
-    }
 
     /**
      * @return array<ExportColumn>
@@ -61,10 +50,5 @@ class DatasetExporter extends Exporter
     public static function modifyQuery(Builder $query): Builder
     {
         return $query->with(['meta', 'publisher', 'resources']);
-    }
-
-    public static function getCompletedNotificationBody(Export $export): string
-    {
-        return ExportHelper::getCompletedNotificationBody($export);
     }
 }

@@ -25,12 +25,11 @@ class OpenDataPortal
             ->baseUrl(config('services.open_data.base_url'))
             ->connectTimeout(5)
             ->timeout(60)
-            ->withoutRedirecting()
-            ->withOptions(['expect' => false])
+            // ->withoutRedirecting()
             ->withHeaders(['Authorization' => config('services.open_data.api_token')])
-            ->attach('upload', $stream, $resource->name, ['Content-Type' => 'text/csv'])
+            ->attach('upload', $stream, $resource->name, ['Content-Type' => 'multipart/form-data'])
             ->post('/api/3/action/resource_patch', ['id' => $resource->external_id])
-            ->throw()
+            ->throw(fn ($response, $error) => logger()->error("Failed to upload resource [{$resource->external_id}]: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
             ->json();
     }
 
@@ -45,7 +44,7 @@ class OpenDataPortal
                 'resource_id' => $resource->external_id,
                 'ignore_hash' => true,
             ])
-            ->throw()
+            ->throw(fn ($response, $error) => logger()->error("Failed to submit resource [{$resource->external_id}] to archive: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
             ->json('result');
     }
 
@@ -408,7 +407,7 @@ class OpenDataPortal
             ->timeout(10)
             ->baseUrl(config('services.open_data.base_url'))
             ->get('/api/3/action/package_show', ['id' => $packageId])
-            ->throw()
+            ->throw(fn ($response, $error) => logger()->error("Failed to get package [{$packageId}]: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
             ->json('result');
     }
 

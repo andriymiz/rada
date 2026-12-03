@@ -4,11 +4,9 @@ namespace App\Filament\Exports;
 
 use App\Models\Organization;
 use Filament\Actions\Exports\ExportColumn;
-use Filament\Actions\Exports\Exporter;
-use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Builder;
 
-class OrganizationExporter extends Exporter
+class OrganizationExporter extends BaseExporter
 {
     protected static ?string $model = Organization::class;
 
@@ -30,7 +28,8 @@ class OrganizationExporter extends Exporter
             ExportColumn::make('parentOrganization.edrpou')->label('subOrgOfId'),
             ExportColumn::make('parentOrganization.full_name')->label('subOrgOfName'),
             ExportColumn::make('territorialUnit.katottg_code')->label('CATUTTC'),
-            ExportColumn::make('addressAdminUnitL1')->label('addressAdminUnitL1')->state(fn (): string => 'Україна'),
+            ExportColumn::make('addressAdminUnitL1')->label('addressAdminUnitL1')
+                ->state(fn (): string => 'Україна'),
             ExportColumn::make('territorialUnit.parent.parent.parent.name')->label('addressAdminUnitL2'),
             ExportColumn::make('territorialUnit.parent.parent.name')->label('addressAdminUnitL3'),
             ExportColumn::make('territorialUnit.parent.name')->label('addressAdminUnitL4'),
@@ -63,10 +62,5 @@ class OrganizationExporter extends Exporter
             'parentOrganization',
             'territorialUnit.parent.parent.parent',
         ]);
-    }
-
-    public static function getCompletedNotificationBody(Export $export): string
-    {
-        return ExportHelper::getCompletedNotificationBody($export);
     }
 }

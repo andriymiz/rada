@@ -4,11 +4,9 @@ namespace App\Filament\Exports;
 
 use App\Models\Employee;
 use Filament\Actions\Exports\ExportColumn;
-use Filament\Actions\Exports\Exporter;
-use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Builder;
 
-class OfficialExporter extends Exporter
+class OfficialExporter extends BaseExporter
 {
     protected static ?string $model = Employee::class;
 
@@ -22,8 +20,10 @@ class OfficialExporter extends Exporter
             ExportColumn::make('person.full_name')->label('name'),
             ExportColumn::make('person.gender')->label('gender'),
             ExportColumn::make('position')->label('positionName'),
-            ExportColumn::make('unitId')->label('unitId')->state(fn (): string => 'null'),
-            ExportColumn::make('unitName')->label('unitName')->state(fn (): string => 'null'),
+            ExportColumn::make('unitId')->label('unitId')
+                ->state(fn (): string => 'null'),
+            ExportColumn::make('unitName')->label('unitName')
+                ->state(fn (): string => 'null'),
             ExportColumn::make('organization.edrpou')->label('orgId'),
             ExportColumn::make('organization.full_name')->label('orgName'),
             ExportColumn::make('image')->label('img'),
@@ -48,10 +48,5 @@ class OfficialExporter extends Exporter
                 'person',
                 'organization',
             ]);
-    }
-
-    public static function getCompletedNotificationBody(Export $export): string
-    {
-        return ExportHelper::getCompletedNotificationBody($export);
     }
 }

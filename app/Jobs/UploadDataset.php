@@ -2,8 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Enums\DatasetResourceType;
-use App\Models\DatasetResource;
+use App\Filament\Exports\BaseExporter;
 use App\Services\OpenDataPortal;
 use Filament\Actions\Exports\ContentGenerators\CsvExportContentGenerator;
 use Filament\Actions\Exports\Models\Export;
@@ -14,7 +13,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class UploadDatasetRegister implements ShouldQueue
+class UploadDataset implements ShouldQueue
 {
     use Queueable;
 
@@ -31,15 +30,22 @@ class UploadDatasetRegister implements ShouldQueue
         })());
 
         try {
-            $resource = DatasetResource::query()
-                ->where('name', DatasetResourceType::Register)
-                ->first();
-
+            /** @var BaseExporter $exporter */
+            $exporter = $this->export->getExporter([], []);
+            $resource = $exporter::getDatasetResource($this->export);
             $portal->uploadResource($stream, $resource);
+
+            Notification::make()
+                ->title('Набір даних успішно завантажено на портал')
+                ->success()
+                ->sendToDatabase($this->export->user);
+
+            Log::info('Dataset register uploaded to open data portal', [
+                'export' => $this->export,
+            ]);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Помилка завантаження на портал')
-                ->body('Не вдалося завантажити реєстр наборів даних на портал відкритих даних.')
+                ->title('Помилка завантаження набору даних на портал')
                 ->danger()
                 ->sendToDatabase($this->export->user);
 
@@ -48,20 +54,10 @@ class UploadDatasetRegister implements ShouldQueue
                 'exception' => $exception,
             ]);
 
-            throw $exception;
+            report($exception);
         } finally {
             $stream->close();
             unset($stream);
         }
-
-        Notification::make()
-            ->title('Реєстр завантажено на портал')
-            ->body('Реєстр наборів даних завантажено на портал відкритих даних.')
-            ->success()
-            ->sendToDatabase($this->export->user);
-
-        Log::info('Dataset register uploaded to open data portal', [
-            'export' => $this->export,
-        ]);
     }
 }
