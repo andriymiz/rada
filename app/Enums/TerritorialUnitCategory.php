@@ -2,9 +2,11 @@
 
 namespace App\Enums;
 
+use Filament\Support\Colors\Color;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum TerritorialUnitCategory: string implements HasLabel
+enum TerritorialUnitCategory: string implements HasColor, HasLabel
 {
     case FirstLevel = 'O';
     case SpecialStatusCity = 'K';
@@ -37,6 +39,17 @@ enum TerritorialUnitCategory: string implements HasLabel
             self::Settlement => 'Селище',
             self::Village => 'Село',
             self::CityDistrict => 'Район у місті',
+        };
+    }
+
+    public function getColor(): array
+    {
+        return match ($this) {
+            self::FirstLevel, self::SpecialStatusCity => Color::Blue,
+            self::SecondLevel => Color::Cyan,
+            self::ThirdLevel => Color::Emerald,
+            self::City, self::Settlement, self::Village => Color::Amber,
+            self::CityDistrict => Color::Violet,
         };
     }
 }

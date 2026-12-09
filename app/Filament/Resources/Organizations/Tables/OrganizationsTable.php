@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Organizations\Tables;
 
+use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Models\Organization;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -19,13 +21,16 @@ class OrganizationsTable
                 TextColumn::make('edrpou')
                     ->label('ЄДРПОУ')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->fontFamily(FontFamily::Mono)
+                    ->copyable(),
                 TextColumn::make('full_name')
                     ->label('Назва')
                     ->searchable()
                     ->state(fn (Organization $record): string => $record->short_name ?? $record->full_name)
                     ->wrap()
-                    ->sortable(),
+                    ->sortable()
+                    ->url(fn (Organization $record): string => OrganizationResource::getUrl('edit', ['record' => $record])),
                 TextColumn::make('head.person.short_name')
                     ->label('Керівник'),
             ])

@@ -8,6 +8,7 @@ use App\Models\TerritorialUnit;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -36,11 +37,11 @@ class TerritorialUnitResource extends Resource
                     ->label('Код')
                     ->copyable()
                     ->sortable()
+                    ->fontFamily(FontFamily::Mono)
                     ->searchable(),
                 TextColumn::make('category')
                     ->label('Категорія')
-                    ->badge()
-                    ->formatStateUsing(fn (?TerritorialUnitCategory $state): ?string => $state?->getLabel()),
+                    ->badge(),
                 TextColumn::make('name')
                     ->label('Назва')
                     ->searchable()
