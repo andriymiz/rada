@@ -102,6 +102,41 @@ it('shows imports only within their meeting and has no global import list', func
         ->toBe(['Засідання', 'Імпорти']);
 });
 
+it('allows editing and viewing imports only in their respective states', function () {
+    $awaitingReviewImport = RollCallImport::factory()->create([
+        'status' => RollCallImportStatus::AwaitingReview,
+    ]);
+    $completedImport = RollCallImport::factory()->create([
+        'status' => RollCallImportStatus::Completed,
+    ]);
+    $queuedImport = RollCallImport::factory()->create([
+        'status' => RollCallImportStatus::Queued,
+    ]);
+
+    expect($this->user->can('update', $awaitingReviewImport))->toBeTrue()
+        ->and($this->user->can('view', $completedImport))->toBeTrue()
+        ->and($this->user->can('update', $completedImport))->toBeFalse()
+        ->and($this->user->can('view', $awaitingReviewImport))->toBeFalse()
+        ->and($this->user->can('update', $queuedImport))->toBeFalse()
+        ->and($this->user->can('view', $queuedImport))->toBeFalse();
+});
+
+it('allows deleting imports individually and in bulk', function () {
+    $import = RollCallImport::factory()->create();
+
+    expect($this->user->can('delete', $import))->toBeTrue()
+        ->and($this->user->can('deleteAny', RollCallImport::class))->toBeTrue();
+});
+
+it('forbids editing an import after it has been completed', function () {
+    $completedImport = RollCallImport::factory()->create([
+        'status' => RollCallImportStatus::Completed,
+    ]);
+
+    livewire(EditRollCallImport::class, ['record' => $completedImport->id])
+        ->assertForbidden();
+});
+
 it('shows the error modal action only for imports with a processing error', function () {
     $meeting = PlenaryMeeting::factory()->create();
     $failedImport = RollCallImport::factory()->create([

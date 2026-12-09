@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\RollCallImports;
 
-use App\Enums\RollCallImportStatus;
 use App\Filament\Resources\PlenaryMeetings\PlenaryMeetingResource;
 use App\Filament\Resources\RollCallImports\Pages\EditRollCallImport;
 use App\Filament\Resources\RollCallImports\Pages\ViewRollCallImport;
@@ -61,30 +60,6 @@ class RollCallImportResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return RollCallImportInfolist::configure($schema);
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return $record instanceof RollCallImport
-            && $record->status === RollCallImportStatus::AwaitingReview
-            && parent::canEdit($record);
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return true;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return true;
-    }
-
-    public static function canView(Model $record): bool
-    {
-        return $record instanceof RollCallImport
-            && $record->status === RollCallImportStatus::Completed
-            && parent::canView($record);
     }
 
     public static function getRelations(): array

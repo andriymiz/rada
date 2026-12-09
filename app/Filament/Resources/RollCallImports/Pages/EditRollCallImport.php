@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /** @extends EditRecord<RollCallImport> */
@@ -50,7 +51,7 @@ class EditRollCallImport extends EditRecord
             ->lockForUpdate()
             ->findOrFail($this->getRecord()->id);
 
-        abort_unless(RollCallImportResource::canEdit($record), 403);
+        Gate::authorize('update', $record);
 
         if (! self::hasAllMotionsApproved($record->parsed_result ?? [])) {
             throw ValidationException::withMessages([
@@ -78,7 +79,7 @@ class EditRollCallImport extends EditRecord
                 ->lockForUpdate()
                 ->findOrFail($this->getRecord()->id);
 
-            abort_unless(RollCallImportResource::canEdit($record), 403);
+            Gate::authorize('update', $record);
 
             $parsedResult = $record->parsed_result ?? [];
             $motions = $parsedResult['motions'] ?? [];
