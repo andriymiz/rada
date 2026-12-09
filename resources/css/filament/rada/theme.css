@@ -111,7 +111,7 @@
     @apply px-0;
 }
 
-.fi-input-wrp .fi-select-input-btn {
+.fi-input-wrp .fi-select-input-btn, select.fi-select-input {
     @apply ps-0;
 }
 
