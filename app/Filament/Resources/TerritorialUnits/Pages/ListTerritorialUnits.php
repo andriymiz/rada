@@ -2,11 +2,12 @@
 
 namespace App\Filament\Resources\TerritorialUnits\Pages;
 
+use App\Filament\Actions\FunctionsActionGroup;
+use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Imports\TerritorialUnitImporter;
 use App\Filament\Resources\TerritorialUnits\TerritorialUnitResource;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
@@ -22,26 +23,19 @@ class ListTerritorialUnits extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            ActionGroup::make([
+            HelpActionGroup::make([
                 Action::make('helpPublicationRecommendations')
                     ->label('Про Кодифікатор')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(self::KATOTTG_URL)
                     ->openUrlInNewTab(),
-            ])
-                ->label('Довідка')
-                ->icon(Heroicon::OutlinedQuestionMarkCircle)
-                ->color('gray')
-                ->button(),
-            ActionGroup::make([
+            ]),
+            FunctionsActionGroup::make([
                 ImportAction::make()
                     ->pluralModelLabel('територіальних одиниць')
                     ->importer(TerritorialUnitImporter::class)
                     ->chunkSize(100_000),
-            ])
-                ->label('Функції')
-                ->color('gray')
-                ->button(),
+            ]),
         ];
     }
 }

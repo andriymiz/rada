@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Organizations\Pages;
 
+use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Exports\OfficialExporter;
 use App\Filament\Exports\OrganizationExporter;
@@ -13,7 +14,6 @@ use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Models\Employee;
 use App\Models\OrganizationUnit;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ImportAction;
@@ -30,7 +30,7 @@ class ListOrganizations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            ActionGroup::make([
+            FunctionsActionGroup::make([
                 Action::make('import')
                     ->label('Імпорт')
                     ->icon(Heroicon::ArrowUpTray)
@@ -80,10 +80,7 @@ class ListOrganizations extends ListRecords
                             ->fileName('posts')
                             ->modifyQueryUsing(fn (): Builder => OfficialExporter::modifyQuery(Employee::query())),
                     ]),
-            ])
-                ->label('Функції')
-                ->color('gray')
-                ->button(),
+            ]),
             CreateAction::make(),
         ];
     }

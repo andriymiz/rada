@@ -2,12 +2,13 @@
 
 namespace App\Filament\Resources\Datasets\Pages;
 
+use App\Filament\Actions\FunctionsActionGroup;
+use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Exports\DatasetExporter;
 use App\Filament\Imports\DatasetImporter;
 use App\Filament\Resources\Datasets\DatasetResource;
 use App\Filament\Resources\Datasets\Widgets\DatasetStatsOverview;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ImportAction;
@@ -31,18 +32,14 @@ class ManageDatasets extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            ActionGroup::make([
+            HelpActionGroup::make([
                 Action::make('helpPublicationRecommendations')
                     ->label('Рекомендації')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(self::PUBLICATION_RECOMMENDATIONS_URL)
                     ->openUrlInNewTab(),
-            ])
-                ->label('Довідка')
-                ->icon(Heroicon::OutlinedQuestionMarkCircle)
-                ->color('gray')
-                ->button(),
-            ActionGroup::make([
+            ]),
+            FunctionsActionGroup::make([
                 ImportAction::make()
                     ->pluralModelLabel('наборів даних')
                     ->importer(DatasetImporter::class),
@@ -58,10 +55,7 @@ class ManageDatasets extends ManageRecords
                         ->reorder()
                         ->orderBy('group_id')
                         ->orderBy('sort')),
-            ])
-                ->label('Функції')
-                ->color('gray')
-                ->button(),
+            ]),
             CreateAction::make(),
         ];
     }

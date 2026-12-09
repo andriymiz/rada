@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Convocations\RelationManagers;
 
+use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Exports\DeputyExporter;
 use App\Filament\Imports\DeputyImporter;
 use App\Filament\Resources\Deputies\Schemas\DeputyForm;
 use App\Filament\Resources\Deputies\Tables\DeputiesTable;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -29,7 +29,7 @@ class DeputiesRelationManager extends RelationManager
         return DeputiesTable::configure($table)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['person', 'politicalParty']))
             ->headerActions([
-                ActionGroup::make([
+                FunctionsActionGroup::make([
                     ImportAction::make()
                         ->pluralModelLabel('депутатів')
                         ->importer(DeputyImporter::class)
@@ -41,10 +41,7 @@ class DeputiesRelationManager extends RelationManager
                         ->pluralModelLabel('депутатів')
                         ->exporter(DeputyExporter::class)
                         ->fileName('deputies'),
-                ])
-                    ->label('Функції')
-                    ->color('gray')
-                    ->button(),
+                ]),
                 CreateAction::make()->schema(DeputyForm::components()),
             ])
             ->recordActions([
