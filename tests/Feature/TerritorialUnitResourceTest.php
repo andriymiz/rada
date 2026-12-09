@@ -3,7 +3,6 @@
 use App\Enums\TerritorialUnitCategory;
 use App\Filament\Imports\TerritorialUnitImporter;
 use App\Filament\Resources\TerritorialUnits\Pages\ListTerritorialUnits;
-use App\Filament\Resources\TerritorialUnits\TerritorialUnitResource;
 use App\Models\TerritorialUnit;
 use App\Models\User;
 use Filament\Actions\ImportAction;
@@ -290,7 +289,7 @@ it('filters territorial units to the selected row’s children', function (): vo
 it('restricts the territorial catalog to administrators', function (): void {
     $this->actingAs(User::factory()->create());
 
-    expect(TerritorialUnitResource::canAccess())->toBeFalse();
+    livewire(ListTerritorialUnits::class)->assertForbidden();
 });
 
 /**

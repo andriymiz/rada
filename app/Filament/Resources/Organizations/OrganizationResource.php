@@ -28,11 +28,6 @@ class OrganizationResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'short_name';
 
-    public static function canAccess(): bool
-    {
-        return auth()->user()?->isAdmin() ?? false;
-    }
-
     public static function form(Schema $schema): Schema
     {
         return OrganizationForm::configure($schema);
