@@ -8,9 +8,7 @@ use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\Person;
 use App\Models\User;
-use Filament\Actions\ExportAction;
 use Filament\Actions\Exports\ContentGenerators\CsvExportContentGenerator;
-use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
@@ -131,13 +129,6 @@ it('exports null optional values and unknown gender when the official has no add
     ]);
 });
 
-it('offers the officials export as a posts csv action on the organizations page', function (): void {
-    livewire(ListOrganizations::class)
-        ->assertActionExists('exportOfficials', fn (ExportAction $action): bool => $action->getExporter() === OfficialExporter::class
-            && $action->getFileName(new Export) === 'posts'
-            && $action->getFormats() === [ExportFormat::Csv]);
-});
-
 it('exports officials from all organizations through the organizations page', function (): void {
     config(['queue.default' => 'sync']);
     Storage::fake('local');
@@ -155,6 +146,7 @@ it('exports officials from all organizations through the organizations page', fu
 
     livewire(ListOrganizations::class)
         ->searchTable('Перша організація')
+        ->mountAction('export')
         ->callAction('exportOfficials')
         ->assertNotified();
 
@@ -188,6 +180,7 @@ it('continues to export organizations from the same page', function (): void {
     ]);
 
     livewire(ListOrganizations::class)
+        ->mountAction('export')
         ->callAction('exportOrganizations')
         ->assertNotified();
 

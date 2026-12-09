@@ -12,12 +12,13 @@ use App\Filament\Imports\OrganizationUnitImporter;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Models\Employee;
 use App\Models\OrganizationUnit;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
-use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListOrganizations extends ListRecords
@@ -30,49 +31,55 @@ class ListOrganizations extends ListRecords
     {
         return [
             ActionGroup::make([
-                ActionGroup::make([
-                    ImportAction::make('importOrganizations')
-                        ->label('Імпорт організацій')
-                        ->pluralModelLabel('організацій')
-                        ->importer(OrganizationImporter::class),
-                    ExportAction::make('exportOrganizations')
-                        ->label('Експорт організацій')
-                        ->pluralModelLabel('організацій')
-                        ->exporter(OrganizationExporter::class)
-                        ->fileName('organizations')
-                        ->formats([ExportFormat::Csv])
-                        ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
-                            'head.person',
-                            'parentOrganization',
-                        ])),
-                ])->dropdown(false),
-                ActionGroup::make([
-                    ImportAction::make('importOrganizationUnits')
-                        ->label('Імпорт підрозділів')
-                        ->pluralModelLabel('підрозділів')
-                        ->modalDescription('До початку імпорту створіть організації та батьківські підрозділи.')
-                        ->importer(OrganizationUnitImporter::class),
-                    ExportAction::make('exportOrganizationUnits')
-                        ->label('Експорт підрозділів')
-                        ->pluralModelLabel('підрозділів')
-                        ->exporter(OrganizationUnitExporter::class)
-                        ->fileName('organizationUnits')
-                        ->formats([ExportFormat::Csv])
-                        ->modifyQueryUsing(fn (): Builder => OrganizationUnitExporter::modifyQuery(OrganizationUnit::query())),
-                ])->dropdown(false),
-                ActionGroup::make([
-                    ImportAction::make('importOfficials')
-                        ->label('Імпорт посадовців')
-                        ->pluralModelLabel('посадовців')
-                        ->importer(OfficialImporter::class),
-                    ExportAction::make('exportOfficials')
-                        ->label('Експорт посадовців')
-                        ->pluralModelLabel('посадовців')
-                        ->exporter(OfficialExporter::class)
-                        ->fileName('posts')
-                        ->formats([ExportFormat::Csv])
-                        ->modifyQueryUsing(fn (): Builder => OfficialExporter::modifyQuery(Employee::query())),
-                ])->dropdown(false),
+                Action::make('import')
+                    ->label('Імпорт')
+                    ->icon(Heroicon::ArrowUpTray)
+                    ->modalDescription('Оберіть тип даних для імпорту:')
+                    ->modalSubmitAction(false)
+                    ->modalCancelAction(false)
+                    ->extraModalFooterActions([
+                        ImportAction::make('importOrganizations')
+                            ->label('Організації')
+                            ->pluralModelLabel('організацій')
+                            ->importer(OrganizationImporter::class),
+                        ImportAction::make('importOrganizationUnits')
+                            ->label('Підрозділи')
+                            ->pluralModelLabel('підрозділів')
+                            ->importer(OrganizationUnitImporter::class),
+                        ImportAction::make('importOfficials')
+                            ->label('Посадовці')
+                            ->pluralModelLabel('посадовців')
+                            ->importer(OfficialImporter::class),
+                    ]),
+                Action::make('export')
+                    ->label('Експорт')
+                    ->icon(Heroicon::ArrowDownTray)
+                    ->modalDescription('Оберіть тип даних для експорту:')
+                    ->modalSubmitAction(false)
+                    ->modalCancelAction(false)
+                    ->extraModalFooterActions([
+                        ExportAction::make('exportOrganizations')
+                            ->label('Організації')
+                            ->pluralModelLabel('організацій')
+                            ->exporter(OrganizationExporter::class)
+                            ->fileName('organizations')
+                            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                                'head.person',
+                                'parentOrganization',
+                            ])),
+                        ExportAction::make('exportOrganizationUnits')
+                            ->label('Підрозділи')
+                            ->pluralModelLabel('підрозділів')
+                            ->exporter(OrganizationUnitExporter::class)
+                            ->fileName('organizationUnits')
+                            ->modifyQueryUsing(fn (): Builder => OrganizationUnitExporter::modifyQuery(OrganizationUnit::query())),
+                        ExportAction::make('exportOfficials')
+                            ->label('Посадовці')
+                            ->pluralModelLabel('посадовців')
+                            ->exporter(OfficialExporter::class)
+                            ->fileName('posts')
+                            ->modifyQueryUsing(fn (): Builder => OfficialExporter::modifyQuery(Employee::query())),
+                    ]),
             ])
                 ->label('Функції')
                 ->color('gray')

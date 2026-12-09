@@ -370,11 +370,12 @@ it('exports units from all organizations with the specified CSV columns and impo
     OrganizationUnit::factory()->create();
 
     livewire(ListOrganizations::class)
-        ->assertActionExists('importOrganizationUnits')
-        ->assertActionExists('exportOrganizationUnits', fn (ExportAction $action): bool => $action->getExporter() === OrganizationUnitExporter::class
+        ->assertActionExists('import.importOrganizationUnits')
+        ->assertActionExists('export.exportOrganizationUnits', fn (ExportAction $action): bool => $action->getExporter() === OrganizationUnitExporter::class
             && $action->getFileName(new Export) === 'organizationUnits'
             && $action->getFormats() === [ExportFormat::Csv])
         ->searchTable('Міська рада')
+        ->mountAction('export')
         ->callAction('exportOrganizationUnits')
         ->assertNotified();
 

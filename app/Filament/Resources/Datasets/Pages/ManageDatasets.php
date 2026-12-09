@@ -10,7 +10,6 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
-use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Icons\Heroicon;
@@ -45,15 +44,12 @@ class ManageDatasets extends ManageRecords
                 ->button(),
             ActionGroup::make([
                 ImportAction::make()
-                    ->label('Імпорт наборів')
                     ->pluralModelLabel('наборів даних')
                     ->importer(DatasetImporter::class),
                 ExportAction::make()
-                    ->label('Експорт наборів')
                     ->pluralModelLabel('наборів даних')
                     ->exporter(DatasetExporter::class)
                     ->fileName('register')
-                    ->formats([ExportFormat::Csv])
                     ->modifyQueryUsing(fn (Builder $query, array $options): Builder => $query
                         ->when($options['upload_to_portal'] ?? false, fn (Builder $query): Builder => $query
                             ->whereNotNull('external_id')

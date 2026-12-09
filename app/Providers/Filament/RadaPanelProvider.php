@@ -10,6 +10,8 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DetachAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
+use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\ImportColumn;
@@ -80,6 +82,10 @@ class RadaPanelProvider extends PanelProvider
         });
         ImportAction::configureUsing(function (ImportAction $action): void {
             $action->label('Імпорт');
+        });
+        ExportAction::configureUsing(function (ExportAction $action): void {
+            $action->label('Експорт')
+                ->formats([ExportFormat::Csv]);
         });
         ExportColumn::configureUsing(function (ExportColumn $column): void {
             $column->default('null')->preventFormulaInjection();

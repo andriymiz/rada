@@ -2,7 +2,9 @@
 
 use App\Enums\TerritorialUnitCategory;
 use App\Filament\Exports\OrganizationExporter;
+use App\Filament\Imports\OfficialImporter;
 use App\Filament\Imports\OrganizationImporter;
+use App\Filament\Imports\OrganizationUnitImporter;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Filament\Resources\Organizations\Pages\CreateOrganization;
 use App\Filament\Resources\Organizations\Pages\EditOrganization;
@@ -14,6 +16,7 @@ use App\Models\OrganizationGroup;
 use App\Models\Person;
 use App\Models\TerritorialUnit;
 use App\Models\User;
+use Filament\Actions\ImportAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Schema;
 
@@ -105,8 +108,17 @@ it('lists organizations and creates and edits their profile details', function (
         ->assertOk()
         ->assertCanSeeTableRecords([$organization])
         ->assertSee('Організації')
-        ->assertActionExists('importOrganizations')
-        ->assertActionExists('exportOrganizations')
+        ->assertActionExists('import')
+        ->assertActionExists('import.importOrganizations', fn (ImportAction $action): bool => $action->getImporter() === OrganizationImporter::class)
+        ->assertActionExists('import.importOrganizationUnits', fn (ImportAction $action): bool => $action->getImporter() === OrganizationUnitImporter::class)
+        ->assertActionExists('import.importOfficials', fn (ImportAction $action): bool => $action->getImporter() === OfficialImporter::class)
+        ->assertActionExists('export.exportOrganizations')
+        ->mountAction('import')
+        ->assertMountedActionModalSee([
+            'Організації',
+            'Підрозділи',
+            'Посадовці',
+        ])
         ->assertTableColumnStateSet('full_name', 'Міська рада', $organization);
 
     livewire(CreateOrganization::class)

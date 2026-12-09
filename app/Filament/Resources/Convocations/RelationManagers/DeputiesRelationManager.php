@@ -6,11 +6,11 @@ use App\Filament\Exports\DeputyExporter;
 use App\Filament\Imports\DeputyImporter;
 use App\Filament\Resources\Deputies\Schemas\DeputyForm;
 use App\Filament\Resources\Deputies\Tables\DeputiesTable;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ExportAction;
-use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\ImportAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Table;
@@ -29,17 +29,23 @@ class DeputiesRelationManager extends RelationManager
         return DeputiesTable::configure($table)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['person', 'politicalParty']))
             ->headerActions([
+                ActionGroup::make([
+                    ImportAction::make()
+                        ->pluralModelLabel('депутатів')
+                        ->importer(DeputyImporter::class)
+                        ->options(fn (): array => [
+                            'convocationId' => $this->getOwnerRecord()->getKey(),
+                            'convocation' => $this->getOwnerRecord(),
+                        ]),
+                    ExportAction::make()
+                        ->pluralModelLabel('депутатів')
+                        ->exporter(DeputyExporter::class)
+                        ->fileName('deputies'),
+                ])
+                    ->label('Функції')
+                    ->color('gray')
+                    ->button(),
                 CreateAction::make()->schema(DeputyForm::components()),
-                ImportAction::make()
-                    ->importer(DeputyImporter::class)
-                    ->options(fn (): array => [
-                        'convocationId' => $this->getOwnerRecord()->getKey(),
-                        'convocation' => $this->getOwnerRecord(),
-                    ]),
-                ExportAction::make()
-                    ->exporter(DeputyExporter::class)
-                    ->fileName('deputies')
-                    ->formats([ExportFormat::Csv]),
             ])
             ->recordActions([
                 EditAction::make()->schema(DeputyForm::components()),
