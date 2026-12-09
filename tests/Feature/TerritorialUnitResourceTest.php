@@ -8,6 +8,7 @@ use App\Models\TerritorialUnit;
 use App\Models\User;
 use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Models\Import;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 
@@ -199,6 +200,91 @@ it('lists territories with import but without create edit or delete actions', fu
         ->assertTableActionDoesNotExist('delete', record: $unit)
         ->assertTableColumnStateSet('category', TerritorialUnitCategory::FirstLevel, $unit)
         ->assertTableColumnStateSet('katottg_code', 'UA01000000000013043', $unit);
+});
+
+it('searches territorial units by code and name', function (): void {
+    $codeMatch = TerritorialUnit::query()->create([
+        'system_number' => 13043,
+        'katottg_code' => 'UA01000000000013043',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Автономна Республіка Крим',
+    ]);
+    $nameMatch = TerritorialUnit::query()->create([
+        'system_number' => 13044,
+        'katottg_code' => 'UA02000000000013044',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Одеська область',
+    ]);
+    $otherUnit = TerritorialUnit::query()->create([
+        'system_number' => 13045,
+        'katottg_code' => 'UA03000000000013045',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Полтавська область',
+    ]);
+
+    livewire(ListTerritorialUnits::class)
+        ->searchTable('UA01000000000013043')
+        ->assertCanSeeTableRecords([$codeMatch])
+        ->assertCanNotSeeTableRecords([$nameMatch, $otherUnit])
+        ->searchTable('Одеська')
+        ->assertCanSeeTableRecords([$nameMatch])
+        ->assertCanNotSeeTableRecords([$codeMatch, $otherUnit]);
+});
+
+it('filters territorial units by category', function (): void {
+    $village = TerritorialUnit::query()->create([
+        'system_number' => 30666,
+        'katottg_code' => 'UA01020010020030666',
+        'category' => TerritorialUnitCategory::Village,
+        'name' => 'Андріївка',
+    ]);
+    $region = TerritorialUnit::query()->create([
+        'system_number' => 22387,
+        'katottg_code' => 'UA01020000000022387',
+        'category' => TerritorialUnitCategory::SecondLevel,
+        'name' => 'Бахчисарайський',
+    ]);
+
+    livewire(ListTerritorialUnits::class)
+        ->assertCanSeeTableRecords([$village, $region])
+        ->filterTable('category', TerritorialUnitCategory::Village->value)
+        ->assertCanSeeTableRecords([$village])
+        ->assertCanNotSeeTableRecords([$region]);
+});
+
+it('filters territorial units to the selected row’s children', function (): void {
+    $region = TerritorialUnit::query()->create([
+        'system_number' => 13043,
+        'katottg_code' => 'UA01000000000013043',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Автономна Республіка Крим',
+    ]);
+    $childRegion = TerritorialUnit::query()->create([
+        'system_number' => 22387,
+        'parent_number' => $region->system_number,
+        'katottg_code' => 'UA01020000000022387',
+        'category' => TerritorialUnitCategory::SecondLevel,
+        'name' => 'Бахчисарайський район',
+    ]);
+    $otherRegion = TerritorialUnit::query()->create([
+        'system_number' => 22388,
+        'parent_number' => $region->system_number,
+        'katottg_code' => 'UA01030000000022388',
+        'category' => TerritorialUnitCategory::SecondLevel,
+        'name' => 'Сімферопольський район',
+    ]);
+    $unrelatedRegion = TerritorialUnit::query()->create([
+        'system_number' => 33043,
+        'katottg_code' => 'UA02000000000033043',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Одеська область',
+    ]);
+
+    livewire(ListTerritorialUnits::class)
+        ->filterTable('category', TerritorialUnitCategory::FirstLevel->value)
+        ->callAction(TestAction::make('filterByParent')->table($region))
+        ->assertCanSeeTableRecords([$childRegion, $otherRegion])
+        ->assertCanNotSeeTableRecords([$region, $unrelatedRegion]);
 });
 
 it('restricts the territorial catalog to administrators', function (): void {
