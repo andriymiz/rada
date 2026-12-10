@@ -34,6 +34,10 @@ abstract class BaseExporter extends Exporter
                 return DatasetResource::query()
                     ->where('name', DatasetResourceType::Organizations)
                     ->first();
+            case OrganizationPositionExporter::class:
+                return DatasetResource::query()
+                    ->where('name', DatasetResourceType::OrganizationStructure)
+                    ->firstOrFail();
             case DatasetExporter::class:
                 return DatasetResource::query()
                     ->where('name', DatasetResourceType::Register)

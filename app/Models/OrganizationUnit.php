@@ -60,4 +60,10 @@ class OrganizationUnit extends Model
     {
         return $this->hasMany(OrganizationUnit::class, 'parent_unit_id');
     }
+
+    /** @return HasMany<OrganizationPosition, $this> */
+    public function organizationPositions(): HasMany
+    {
+        return $this->hasMany(OrganizationPosition::class, 'unit_id');
+    }
 }

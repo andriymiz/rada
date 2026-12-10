@@ -6,12 +6,15 @@ use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Exports\OfficialExporter;
 use App\Filament\Exports\OrganizationExporter;
+use App\Filament\Exports\OrganizationPositionExporter;
 use App\Filament\Exports\OrganizationUnitExporter;
 use App\Filament\Imports\OfficialImporter;
 use App\Filament\Imports\OrganizationImporter;
+use App\Filament\Imports\OrganizationPositionImporter;
 use App\Filament\Imports\OrganizationUnitImporter;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Models\Employee;
+use App\Models\OrganizationPosition;
 use App\Models\OrganizationUnit;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -50,6 +53,10 @@ class ListOrganizations extends ListRecords
                             ->label('Посадовці')
                             ->pluralModelLabel('посадовців')
                             ->importer(OfficialImporter::class),
+                        ImportAction::make('importOrganizationPositions')
+                            ->label('Структура')
+                            ->pluralModelLabel('записів структури')
+                            ->importer(OrganizationPositionImporter::class),
                     ]),
                 Action::make('export')
                     ->label('Експорт')
@@ -79,6 +86,12 @@ class ListOrganizations extends ListRecords
                             ->exporter(OfficialExporter::class)
                             ->fileName('posts')
                             ->modifyQueryUsing(fn (): Builder => OfficialExporter::modifyQuery(Employee::query())),
+                        ExportAction::make('exportOrganizationPositions')
+                            ->label('Структура')
+                            ->pluralModelLabel('записів структури')
+                            ->exporter(OrganizationPositionExporter::class)
+                            ->fileName('orgStructure')
+                            ->modifyQueryUsing(fn (): Builder => OrganizationPositionExporter::modifyQuery(OrganizationPosition::query())),
                     ]),
             ]),
             CreateAction::make(),

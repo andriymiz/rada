@@ -97,6 +97,12 @@ class Organization extends Model
         return $this->hasMany(OrganizationUnit::class);
     }
 
+    /** @return HasMany<OrganizationPosition, $this> */
+    public function organizationPositions(): HasMany
+    {
+        return $this->hasMany(OrganizationPosition::class);
+    }
+
     /** @return BelongsTo<Employee, $this> */
     public function head(): BelongsTo
     {

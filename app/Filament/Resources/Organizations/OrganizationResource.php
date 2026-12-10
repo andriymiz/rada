@@ -6,6 +6,7 @@ use App\Filament\Resources\Organizations\Pages\CreateOrganization;
 use App\Filament\Resources\Organizations\Pages\EditOrganization;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
 use App\Filament\Resources\Organizations\RelationManagers\OfficialsRelationManager;
+use App\Filament\Resources\Organizations\RelationManagers\OrganizationPositionsRelationManager;
 use App\Filament\Resources\Organizations\RelationManagers\OrganizationUnitsRelationManager;
 use App\Filament\Resources\Organizations\Schemas\OrganizationForm;
 use App\Filament\Resources\Organizations\Tables\OrganizationsTable;
@@ -42,6 +43,7 @@ class OrganizationResource extends Resource
     {
         return [
             OfficialsRelationManager::class,
+            OrganizationPositionsRelationManager::class,
             OrganizationUnitsRelationManager::class,
         ];
     }
