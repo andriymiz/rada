@@ -98,7 +98,7 @@ function organizationUnitImportMap(): array
 function organizationUnitImportRow(array $overrides = []): array
 {
     return array_replace([
-        'uid' => '1.2',
+        'uid' => '12345678-2',
         'name' => 'Архівний відділ',
         'description' => 'Зберігання документів',
         'constituentDocUrl' => 'null',
@@ -141,7 +141,6 @@ it('manages organization units within their organization', function (): void {
         ->assertCanSeeTableRecords([$parent])
         ->assertCanNotSeeTableRecords([$other])
         ->callTableAction('create', data: [
-            'uid' => '1.2',
             'full_name' => 'Архівний відділ',
             'short_name' => 'Архів',
             'description' => 'Зберігання документів',
@@ -159,8 +158,9 @@ it('manages organization units within their organization', function (): void {
         ])
         ->assertHasNoTableActionErrors();
 
-    $unit = $organization->organizationUnits()->where('uid', '1.2')->sole();
+    $unit = $organization->organizationUnits()->where('order', 2)->sole();
     expect($unit->head->is($head))->toBeTrue()
+        ->and($unit->uid)->toBe($organization->edrpou.'-2')
         ->and($unit->parentUnit->is($parent))->toBeTrue()
         ->and($unit->full_name)->toBe('Архівний відділ')
         ->and($unit->short_name)->toBe('Архів')
@@ -184,16 +184,27 @@ it('manages organization units within their organization', function (): void {
         ->assertHasNoTableActionErrors();
 
     expect($unit->refresh()->full_name)->toBe('Новий відділ');
+
+    livewire(OrganizationUnitsRelationManager::class, [
+        'ownerRecord' => $organization,
+        'pageClass' => EditOrganization::class,
+    ])->call('reorderTable', [$unit->getKey(), $parent->getKey()]);
+
+    expect($unit->refresh()->order)->toBe(1)
+        ->and($unit->uid)->toBe($organization->edrpou.'-1')
+        ->and($parent->refresh()->order)->toBe(2)
+        ->and($parent->uid)->toBe($organization->edrpou.'-2');
+
     $this->get(EditOrganization::getUrl(['record' => $organization]))->assertOk()->assertSee('Підрозділи');
 });
 
-it('validates contacts and organizations while importing existing identifiers and parent links', function (): void {
+it('validates contacts and organizations while ignoring imported parent links', function (): void {
     $organization = Organization::factory()->create(['edrpou' => '12345678']);
     $person = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     $head = Employee::factory()->for($organization, 'organization')->for($person)->create(['position' => 'Начальник']);
-    $unit = OrganizationUnit::factory()->for($organization, 'organization')->create(['uid' => '1.2', 'head_id' => $head->id]);
-    $child = OrganizationUnit::factory()->for($organization, 'organization')->create(['uid' => '1.3', 'parent_unit_id' => $unit->id]);
-    $other = OrganizationUnit::factory()->create(['uid' => 'other']);
+    $unit = OrganizationUnit::factory()->for($organization, 'organization')->create(['head_id' => $head->id]);
+    $child = OrganizationUnit::factory()->for($organization, 'organization')->create(['parent_unit_id' => $unit->id]);
+    $other = OrganizationUnit::factory()->create();
 
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
         ->import(organizationUnitImportRow(['contactPointEmail' => 'not-an-email', 'contactPointTelephone' => '']))
@@ -207,76 +218,33 @@ it('validates contacts and organizations while importing existing identifiers an
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
         ->import(organizationUnitImportRow(['uid' => $other->uid]))
         ->assertImported();
-    expect($other->refresh()->organization_id)->toBe($organization->id);
+    OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
+        ->import(organizationUnitImportRow(['uid' => $unit->uid, 'subUnitOfId' => $child->uid]))
+        ->assertImported();
+    expect($unit->refresh()->parent_unit_id)->toBeNull();
 
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
-        ->import(organizationUnitImportRow(['subUnitOfId' => $child->uid]))
-        ->assertImported();
-    expect($unit->refresh()->parent_unit_id)->toBe($child->id);
-
-    OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
-        ->import(organizationUnitImportRow(['subUnitOfId' => $unit->uid]))
+        ->import(organizationUnitImportRow(['uid' => $unit->uid, 'subUnitOfId' => 'missing']))
         ->assertImported();
 
-    expect($unit->refresh()->parent_unit_id)->toBe($unit->id);
+    expect($unit->refresh()->parent_unit_id)->toBeNull();
 });
 
-it('imports an organization by a mapped code without its name and resolves the parent in that organization', function (): void {
+it('imports an organization by a mapped code without its name and ignores the parent unit', function (): void {
     $organization = Organization::factory()->create(['edrpou' => '12345678']);
-    $parent = OrganizationUnit::factory()->for($organization, 'organization')->create(['uid' => '1']);
+    $parent = OrganizationUnit::factory()->for($organization, 'organization')->create();
     $map = organizationUnitImportMap();
     $map['organization'] = 'organizationCode';
-    $row = organizationUnitImportRow(['organizationCode' => '12345678', 'subUnitOfId' => '1']);
+    $row = organizationUnitImportRow(['organizationCode' => '12345678', 'subUnitOfId' => $parent->uid]);
     unset($row['unitOfId'], $row['unitOfName']);
 
     OrganizationUnitImporter::test(columnMap: $map)
         ->import($row)
         ->assertImported();
 
-    $unit = OrganizationUnit::query()->where('uid', '1.2')->sole();
+    $unit = OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 2)->sole();
     expect($unit->organization->is($organization))->toBeTrue()
-        ->and($unit->parentUnit->is($parent))->toBeTrue();
-});
-
-it('imports and updates a unit using existing organization, head and parent', function (): void {
-    $organization = Organization::factory()->create(['edrpou' => '12345678']);
-    $person = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
-    $head = Employee::factory()->for($organization, 'organization')->for($person)->create(['position' => 'Начальник']);
-    $parent = OrganizationUnit::factory()->for($organization, 'organization')->create(['uid' => '1', 'full_name' => 'Управління']);
-
-    OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
-        ->import(organizationUnitImportRow(['subUnitOfId' => '1']))
-        ->assertImported();
-
-    $unit = OrganizationUnit::query()->where('uid', '1.2')->sole();
-    expect($unit->organization->is($organization))->toBeTrue()
-        ->and($unit->head->is($head))->toBeTrue()
-        ->and($unit->parentUnit->is($parent))->toBeTrue()
-        ->and($unit->full_name)->toBe('Архівний відділ')
-        ->and($unit->email)->toBe('first@example.com')
-        ->and($unit->phone)->toBe('+380501234567')
-        ->and($unit->address_thoroughfare)->toBe('Шевченка')
-        ->and($unit->address_locator_designator)->toBe('10')
-        ->and($unit->address_locator_name)->toBe('Адміністративна будівля');
-
-    $exported = OrganizationUnitExporter::test()->export($unit);
-    expect($exported[1])->toBe('Архівний відділ')
-        ->and($exported[10])->toBe('Управління');
-
-    $mapWithoutParent = organizationUnitImportMap();
-    unset($mapWithoutParent['parentUnit']);
-    OrganizationUnitImporter::test(columnMap: $mapWithoutParent)
-        ->import(organizationUnitImportRow())
-        ->assertImported();
-    expect($unit->refresh()->parentUnit->is($parent))->toBeTrue();
-
-    OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
-        ->import(organizationUnitImportRow(['name' => 'Оновлений відділ', 'subUnitOfId' => 'null']))
-        ->assertImported();
-
-    expect($unit->refresh()->full_name)->toBe('Оновлений відділ')
-        ->and($unit->parent_unit_id)->toBeNull()
-        ->and(OrganizationUnit::query()->where('uid', '1.2')->count())->toBe(1);
+        ->and($unit->parent_unit_id)->toBeNull();
 });
 
 it('rejects a territorial code outside the settlement level when importing a unit', function (): void {
@@ -284,30 +252,40 @@ it('rejects a territorial code outside the settlement level when importing a uni
         ->import(organizationUnitImportRow(['CATUTTC' => 'UA01000000000013043']))
         ->assertHasErrors(['territorialUnit']);
 
-    expect(OrganizationUnit::query()->where('uid', '1.2')->exists())->toBeFalse();
+    expect(OrganizationUnit::query()->exists())->toBeFalse();
 });
 
-it('rejects a missing parent and creates a missing head for a valid unit', function (): void {
+it('rejects legacy unit identifiers', function (): void {
+    Organization::factory()->create(['edrpou' => '12345678']);
+
+    OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
+        ->import(organizationUnitImportRow(['uid' => '1.2']))
+        ->assertHasErrors(['uid']);
+
+    expect(OrganizationUnit::query()->exists())->toBeFalse();
+});
+
+it('ignores a missing parent and creates a missing head for a valid unit', function (): void {
     $organization = Organization::factory()->create(['edrpou' => '12345678']);
     $person = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     Employee::factory()->for($organization, 'organization')->for($person)->create(['position' => 'Начальник']);
 
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
         ->import(organizationUnitImportRow(['subUnitOfId' => 'missing']))
-        ->assertHasErrors(['parentUnit']);
+        ->assertImported();
 
-    $otherParent = OrganizationUnit::factory()->create(['uid' => 'other-parent']);
+    $otherParent = OrganizationUnit::factory()->create();
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
         ->import(organizationUnitImportRow(['subUnitOfId' => $otherParent->uid]))
-        ->assertHasErrors(['parentUnit']);
+        ->assertImported();
 
-    expect(OrganizationUnit::query()->where('uid', '1.2')->exists())->toBeFalse();
+    expect(OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 2)->value('parent_unit_id'))->toBeNull();
 
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())
         ->import(organizationUnitImportRow(['headName' => 'Інша Особа']))
         ->assertImported();
 
-    $unit = OrganizationUnit::query()->where('uid', '1.2')->sole();
+    $unit = OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 2)->sole();
     expect($unit->head->person->full_name)->toBe('Інша Особа')
         ->and($unit->head->position)->toBe('Начальник')
         ->and($unit->head->organization->is($organization))->toBeTrue();
@@ -329,7 +307,7 @@ it('matches a head by name within the organization and updates the position on r
         ->import(organizationUnitImportRow(['headPost' => 'Директор']))
         ->assertImported();
 
-    $unit = OrganizationUnit::query()->where('uid', '1.2')->sole();
+    $unit = OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 2)->sole();
     expect($unit->head->is($head))->toBeTrue()
         ->and($head->refresh()->position)->toBe('Директор')
         ->and($otherOfficial->refresh()->position)->toBe('Інша посада')
@@ -345,7 +323,7 @@ it('reuses an existing person when creating a head for the organization', functi
         ->import(organizationUnitImportRow())
         ->assertImported();
 
-    $head = OrganizationUnit::query()->where('uid', '1.2')->sole()->head;
+    $head = OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 2)->sole()->head;
     expect($head->person->is($person))->toBeTrue()
         ->and($head->organization->is($organization))->toBeTrue()
         ->and($head->position)->toBe('Начальник');
@@ -358,7 +336,7 @@ it('exports units from all organizations with the specified CSV columns and impo
     $person = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     $head = Employee::factory()->for($organization, 'organization')->for($person)->create(['position' => 'Начальник']);
     OrganizationUnit::factory()->for($organization, 'organization')->create([
-        'uid' => '1.2', 'head_id' => $head->id, 'full_name' => 'Архівний відділ',
+        'order' => 1, 'head_id' => $head->id, 'full_name' => 'Архівний відділ',
         'territorial_unit_id' => 75540,
         'address_post_code' => '01001',
         'address_thoroughfare' => 'Шевченка',
@@ -393,7 +371,7 @@ it('exports units from all organizations with the specified CSV columns and impo
         'openingHours', 'availabilityRestriction',
     ]);
     $rows = collect(iterator_to_array($csv->getRecords()));
-    $row = $rows->firstWhere('uid', '1.2');
+    $row = $rows->firstWhere('uid', '12345678-1');
     expect($row['unitOfId'])->toBe('12345678')
         ->and($row['name'])->toBe('Архівний відділ')
         ->and($row['headName'])->toBe('Коваль Олена')
@@ -409,9 +387,13 @@ it('exports units from all organizations with the specified CSV columns and impo
         ->and($row['addressLocatorDesignator'])->toBe('10')
         ->and($row['addressLocatorName'])->toBe('Адміністративна будівля');
 
+    $row['name'] = 'Оновлений відділ';
     OrganizationUnitImporter::test(columnMap: organizationUnitImportMap())->import($row)->assertImported();
-    $importedUnit = OrganizationUnit::query()->where('uid', '1.2')->sole();
+    $importedUnit = OrganizationUnit::query()->where('organization_id', $organization->id)->where('order', 1)->sole();
     expect($importedUnit->phone)->toBe('+380501234567')
+        ->and($importedUnit->order)->toBe(1)
+        ->and($importedUnit->uid)->toBe('12345678-1')
+        ->and($importedUnit->full_name)->toBe('Оновлений відділ')
         ->and($importedUnit->address_post_code)->toBe('01001')
         ->and($importedUnit->address_thoroughfare)->toBe('Шевченка')
         ->and($importedUnit->address_locator_designator)->toBe('10')

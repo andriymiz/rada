@@ -16,14 +16,12 @@ class OfficialExporter extends BaseExporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')->label('uid'),
+            ExportColumn::make('uid')->label('uid'),
             ExportColumn::make('person.full_name')->label('name'),
             ExportColumn::make('person.gender')->label('gender'),
-            ExportColumn::make('position')->label('positionName'),
-            ExportColumn::make('unitId')->label('unitId')
-                ->state(fn (): string => 'null'),
-            ExportColumn::make('unitName')->label('unitName')
-                ->state(fn (): string => 'null'),
+            ExportColumn::make('organizationPosition.name')->label('positionName'),
+            ExportColumn::make('organizationPosition.organizationUnit.uid')->label('unitId'),
+            ExportColumn::make('organizationPosition.organizationUnit.full_name')->label('unitName'),
             ExportColumn::make('organization.edrpou')->label('orgId'),
             ExportColumn::make('organization.full_name')->label('orgName'),
             ExportColumn::make('image')->label('img'),
@@ -43,10 +41,9 @@ class OfficialExporter extends BaseExporter
     public static function modifyQuery(Builder $query): Builder
     {
         return $query
-            ->where('is_post', true)
-            ->with([
-                'person',
-                'organization',
-            ]);
+            ->where('has_public_post', true)
+            ->orderBy('organization_id')
+            ->orderBy('order')
+            ->with(['person', 'organization', 'organizationPosition.organizationUnit']);
     }
 }

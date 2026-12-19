@@ -132,50 +132,6 @@ it('does not request datastore records for a resource without a datastore', func
     Http::assertSentCount(2);
 });
 
-it('submits a resource for forced import into the data archive', function (): void {
-    config([
-        'services.open_data.base_url' => 'https://data.gov.ua',
-        'services.open_data.api_token' => 'test-token',
-    ]);
-    $resource = DatasetResource::factory()->create(['external_id' => 'portal-resource-id']);
-    Http::preventStrayRequests();
-    Http::fake([
-        'data.gov.ua/api/3/action/datapusher_submit' => Http::response([
-            'success' => true,
-            'result' => true,
-        ]),
-    ]);
-
-    expect(app(OpenDataPortal::class)->submitResourceToArchive($resource))->toBeTrue();
-
-    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-        && $request->url() === 'https://data.gov.ua/api/3/action/datapusher_submit'
-        && $request->hasHeader('Authorization', 'test-token')
-        && $request->data() === [
-            'resource_id' => 'portal-resource-id',
-            'ignore_hash' => true,
-        ]);
-});
-
-it('returns false when the portal does not accept a data archive import', function (): void {
-    config([
-        'services.open_data.base_url' => 'https://data.gov.ua',
-        'services.open_data.api_token' => 'test-token',
-    ]);
-    $resource = DatasetResource::factory()->create(['external_id' => 'portal-resource-id']);
-    Http::preventStrayRequests();
-    Http::fake([
-        'data.gov.ua/api/3/action/datapusher_submit' => Http::response([
-            'success' => true,
-            'result' => false,
-        ]),
-    ]);
-
-    expect(app(OpenDataPortal::class)->submitResourceToArchive($resource))->toBeFalse();
-
-    Http::assertSentCount(1);
-});
-
 it('rejects invalid resource metadata without changing existing resources', function (array $invalidMetadata): void {
     $dataset = Dataset::factory()->create(['external_id' => 'dataset-package-id']);
     $resource = DatasetResource::factory()->for($dataset)->create(['external_id' => 'resource-id', 'name' => 'old.csv']);

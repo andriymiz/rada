@@ -16,7 +16,7 @@ class OfficialsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
+                TextColumn::make('order')
                     ->label('№')
                     ->sortable(),
                 TextColumn::make('person.short_name')
@@ -44,15 +44,17 @@ class OfficialsTable
                                 ->select('middle_name')
                                 ->whereColumn('people.id', 'employees.person_id'), $sortDirection);
                     }),
-                IconColumn::make('is_post')
-                    ->label('Посадовець')
+                IconColumn::make('has_public_post')
+                    ->label('Публічна посада')
                     ->boolean(),
-                TextColumn::make('position')
+                TextColumn::make('organizationPosition.name')
                     ->label('Посада')
                     ->searchable()
                     ->sortable(),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['person', 'organization'])->withCount('headedUnits'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with(['person', 'organization', 'organizationPosition'])
+                ->withCount('headedUnits'))
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),

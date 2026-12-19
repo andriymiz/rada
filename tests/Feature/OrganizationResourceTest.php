@@ -13,11 +13,14 @@ use App\Filament\Resources\Organizations\RelationManagers\OfficialsRelationManag
 use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationGroup;
+use App\Models\OrganizationPosition;
+use App\Models\OrganizationUnit;
 use App\Models\Person;
 use App\Models\TerritorialUnit;
 use App\Models\User;
 use Filament\Actions\ImportAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Schema;
 
 use function Pest\Livewire\livewire;
@@ -84,16 +87,6 @@ it('formats settlement labels with a type prefix and region', function (): void 
         ->and($city->formattedName())->toBe('м. Тестове, Тестовий район')
         ->and($settlement->formattedName())->toBe('с. Тестове, Тестовий район');
 });
-
-/**
- * @return array<string, int>
- */
-function officialTerritorialAddressData(): array
-{
-    return [
-        'territorial_unit_id' => 75540,
-    ];
-}
 
 it('lists organizations and creates and edits their profile details', function (): void {
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
@@ -261,10 +254,10 @@ it('selects an organization head from its associated officials', function (): vo
     ]);
     $head = Employee::factory()
         ->for($organization, 'organization')
-        ->create(['is_post' => true]);
+        ->create(['has_public_post' => true]);
     $candidate = Employee::factory()
         ->for($organization, 'organization')
-        ->create(['is_post' => false]);
+        ->create(['has_public_post' => false]);
     $unrelatedOfficial = Employee::factory()->create();
 
     livewire(OfficialsRelationManager::class, [
@@ -273,7 +266,7 @@ it('selects an organization head from its associated officials', function (): vo
     ])
         ->assertCanSeeTableRecords([$head, $candidate])
         ->assertCanNotSeeTableRecords([$unrelatedOfficial])
-        ->assertTableColumnStateSet('is_post', true, $head);
+        ->assertTableColumnStateSet('has_public_post', true, $head);
 
     livewire(EditOrganization::class, ['record' => $organization->getKey()])
         ->fillForm([
@@ -286,8 +279,8 @@ it('selects an organization head from its associated officials', function (): vo
         ->assertHasNoFormErrors();
 
     expect($organization->refresh()->head->is($candidate))->toBeTrue()
-        ->and($head->refresh()->is_post)->toBeTrue()
-        ->and($candidate->refresh()->is_post)->toBeFalse();
+        ->and($head->refresh()->has_public_post)->toBeTrue()
+        ->and($candidate->refresh()->has_public_post)->toBeFalse();
 });
 
 it('rejects organization heads that belong to a different organization', function (): void {
@@ -308,8 +301,10 @@ it('rejects organization heads that belong to a different organization', functio
 });
 
 it('creates officials from the organization edit page relation manager', function (): void {
-    createOrganizationTerritorialUnitHierarchy();
     $organization = Organization::factory()->create();
+    $position = OrganizationPosition::factory()->for($organization)->create([
+        'name' => 'Секретар',
+    ]);
     $person = Person::factory()->create();
 
     livewire(OfficialsRelationManager::class, [
@@ -318,25 +313,67 @@ it('creates officials from the organization edit page relation manager', functio
     ])
         ->callTableAction('create', data: [
             'person_id' => $person->getKey(),
-            'position' => 'Секретар',
+            'position_id' => $position->getKey(),
             'email' => 'official@example.com',
             'phone' => '+380501234567',
-            ...officialTerritorialAddressData(),
         ]);
 
     $official = Employee::query()->where('person_id', $person->getKey())->firstOrFail();
 
-    expect($official->organization->is($organization))->toBeTrue()
-        ->and($official->territorial_unit_id)->toBe(75540);
+    expect($official->organization->is($organization))->toBeTrue();
 
     $this->get(OrganizationResource::getUrl('edit', ['record' => $organization]))
         ->assertOk()
         ->assertSeeLivewire(OfficialsRelationManager::class);
 });
 
-it('saves official contact details and territorial address', function (): void {
-    createOrganizationTerritorialUnitHierarchy();
+it('groups official position options by organization unit', function (): void {
+    $organization = Organization::factory()->create();
+    $unit = OrganizationUnit::factory()->for($organization)->create([
+        'full_name' => 'Відділ кадрів',
+        'head_id' => null,
+    ]);
+    $unitPosition = OrganizationPosition::factory()
+        ->for($organization)
+        ->for($unit, 'organizationUnit')
+        ->create(['name' => 'Начальник']);
+    $organizationPosition = OrganizationPosition::factory()
+        ->for($organization)
+        ->create(['name' => 'Голова']);
+
+    livewire(OfficialsRelationManager::class, [
+        'ownerRecord' => $organization,
+        'pageClass' => EditOrganization::class,
+    ])
+        ->mountTableAction('create')
+        ->assertSchemaComponentExists('position_id', checkComponentUsing: fn (Select $field): bool => $field->getOptions() === [
+            'Без підрозділу' => [$organizationPosition->getKey() => 'Голова'],
+            'Відділ кадрів' => [$unitPosition->getKey() => 'Начальник'],
+        ]);
+});
+
+it('reorders officials within their organization from the relation manager', function (): void {
+    $organization = Organization::factory()->create();
+    $first = Employee::factory()->for($organization, 'organization')->create();
+    $second = Employee::factory()->for($organization, 'organization')->create();
+    $other = Employee::factory()->create();
+
+    livewire(OfficialsRelationManager::class, [
+        'ownerRecord' => $organization,
+        'pageClass' => EditOrganization::class,
+    ])->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+    expect($second->refresh()->order)->toBe(1)
+        ->and($second->uid)->toBe($organization->edrpou.'-1')
+        ->and($first->refresh()->order)->toBe(2)
+        ->and($first->uid)->toBe($organization->edrpou.'-2')
+        ->and($other->refresh()->order)->toBe(1);
+});
+
+it('saves official contact details', function (): void {
     $official = Employee::factory()->create();
+    $position = OrganizationPosition::factory()->for($official->organization)->create();
+    $official->update(['position_id' => $position->getKey()]);
 
     livewire(OfficialsRelationManager::class, [
         'ownerRecord' => $official->organization,
@@ -345,28 +382,18 @@ it('saves official contact details and territorial address', function (): void {
         ->callTableAction('edit', $official, [
             'email' => 'official@example.com',
             'phone' => '+380501234567',
-            'is_post' => true,
+            'has_public_post' => true,
             'additional_contacts' => [['name' => 'Помічник', 'value' => 'assistant@example.com']],
             'social_accounts' => [['url' => 'https://facebook.com/official']],
             'opening_hours' => 'Пн 09:00-12:00',
             'availability_restriction' => 'За записом',
-            ...officialTerritorialAddressData(),
-            'address_post_code' => '01001',
-            'address_thoroughfare' => 'Шевченка',
-            'address_locator_designator' => '10',
-            'address_locator_name' => 'Адміністративна будівля',
         ])
         ->assertHasNoTableActionErrors();
 
     $official->refresh();
     expect($official->email)->toBe('official@example.com')
         ->and($official->phone)->toBe('+380501234567')
-        ->and($official->territorial_unit_id)->toBe(75540)
-        ->and($official->address_post_code)->toBe('01001')
-        ->and($official->address_thoroughfare)->toBe('Шевченка')
-        ->and($official->address_locator_designator)->toBe('10')
-        ->and($official->address_locator_name)->toBe('Адміністративна будівля')
-        ->and($official->is_post)->toBeTrue()
+        ->and($official->has_public_post)->toBeTrue()
         ->and($official->additional_contacts)->toBe(['assistant@example.com'])
         ->and($official->social_accounts)->toBe(['https://facebook.com/official'])
         ->and($official->opening_hours)->toBe('Пн 09:00-12:00')
@@ -374,8 +401,9 @@ it('saves official contact details and territorial address', function (): void {
 });
 
 it('validates each contact in the official form', function (): void {
-    createOrganizationTerritorialUnitHierarchy();
     $official = Employee::factory()->create();
+    $position = OrganizationPosition::factory()->for($official->organization)->create();
+    $official->update(['position_id' => $position->getKey()]);
 
     livewire(OfficialsRelationManager::class, [
         'ownerRecord' => $official->organization,
@@ -383,15 +411,15 @@ it('validates each contact in the official form', function (): void {
     ])->callTableAction('edit', $official, [
         'email' => 'not-an-email',
         'phone' => '123,456',
-        ...officialTerritorialAddressData(),
     ])->assertHasTableActionErrors(['email', 'phone']);
 
     expect($official->refresh()->email)->toBeNull();
 });
 
-it('requires email and telephone in the official form', function (): void {
-    createOrganizationTerritorialUnitHierarchy();
+it('allows blank email and telephone in the official form', function (): void {
     $official = Employee::factory()->create();
+    $position = OrganizationPosition::factory()->for($official->organization)->create();
+    $official->update(['position_id' => $position->getKey()]);
 
     livewire(OfficialsRelationManager::class, [
         'ownerRecord' => $official->organization,
@@ -399,17 +427,18 @@ it('requires email and telephone in the official form', function (): void {
     ])->callTableAction('edit', $official, [
         'email' => '',
         'phone' => '',
-        ...officialTerritorialAddressData(),
-    ])->assertHasTableActionErrors(['email' => 'required', 'phone' => 'required']);
+    ])->assertHasNoTableActionErrors();
 
-    expect($official->refresh()->email)->toBeNull();
+    expect($official->refresh()->email)->toBeEmpty()
+        ->and($official->phone)->toBeEmpty();
 });
 
-it('stores organization heads separately from official post flags', function (): void {
+it('stores organization heads separately from public post flags', function (): void {
     expect(Schema::hasTable('employees'))->toBeTrue()
         ->and(Schema::hasTable('officials'))->toBeFalse()
-        ->and(Schema::hasColumn('employees', 'is_post'))->toBeTrue()
-        ->and(Schema::hasColumn('employees', 'territorial_unit_id'))->toBeTrue()
+        ->and(Schema::hasColumn('employees', 'has_public_post'))->toBeTrue()
+        ->and(Schema::hasColumn('employees', 'is_post'))->toBeFalse()
+        ->and(Schema::hasColumn('employees', 'territorial_unit_id'))->toBeFalse()
         ->and(Schema::hasColumn('employees', 'is_head'))->toBeFalse()
         ->and(Schema::hasColumn('organizations', 'head_id'))->toBeTrue();
 });
@@ -420,14 +449,26 @@ it('stores singular and additional contacts for every contactable entity', funct
             'email',
             'phone',
             'additional_contacts',
-            'address_post_code',
-            'address_thoroughfare',
-            'address_locator_designator',
-            'address_locator_name',
         ]))->toBeTrue()
             ->and(Schema::hasColumn($table, 'emails'))->toBeFalse()
             ->and(Schema::hasColumn($table, 'phones'))->toBeFalse();
     }
+
+    foreach (['organizations', 'organization_units', 'deputies'] as $table) {
+        expect(Schema::hasColumns($table, [
+            'address_post_code',
+            'address_thoroughfare',
+            'address_locator_designator',
+            'address_locator_name',
+        ]))->toBeTrue();
+    }
+
+    expect(Schema::hasColumns('employees', [
+        'address_post_code',
+        'address_thoroughfare',
+        'address_locator_designator',
+        'address_locator_name',
+    ]))->toBeFalse();
 
     expect(Schema::hasColumns('organizations', ['full_name', 'group_id']))->toBeTrue()
         ->and(Schema::hasColumn('organizations', 'name'))->toBeFalse()
@@ -531,7 +572,6 @@ it('imports organizations and resolves their official head and parent', function
         ->and($organization->availability_restriction)->toBe('За записом')
         ->and($organization->parentOrganization->is($parent))->toBeTrue()
         ->and($organization->head->position)->toBe('Директор')
-        ->and($organization->head->is_post)->toBeTrue()
         ->and($organization->head->person->full_name)->toBe('Коваль Олена Вікторівна');
 });
 
@@ -625,7 +665,7 @@ it('exports organization rows using the structure csv columns', function (): voi
         ->for($organization, 'organization')
         ->create([
             'position' => 'Директор',
-            'is_post' => true,
+            'has_public_post' => true,
         ]);
     $organization->head()->associate($head);
     $organization->parentOrganization()->associate($parent);

@@ -25,10 +25,9 @@ class OrganizationPositionImporter extends Importer
         return [
             ImportColumn::make('uid')
                 ->label('Ідентифікатор')
-                ->rules(['bail', 'required', 'string', 'regex:/^\d{8}-[1-9]\d{0,9}$/'])
+                ->rules(['bail', 'required', 'string', 'regex:/^\d{8}-[1-9]\d{0,9}$/', 'max:255'])
                 ->fillRecordUsing(function (OrganizationPosition $record, string $state): void {
-                    [, $order] = explode('-', $state);
-                    $record->order = (int) $order;
+                    $record->order = ImportHelper::getOrderByUid($state);
                 }),
             ImportColumn::make('organization')
                 ->label('ЄДРПОУ розпорядника')
@@ -64,12 +63,12 @@ class OrganizationPositionImporter extends Importer
 
     public function resolveRecord(): OrganizationPosition
     {
-        $uid = explode('-', $this->data['uid'] ?? '');
+        $order = ImportHelper::getOrderByUid($this->data['uid'] ?? '');
+        $edrpou = ImportHelper::getEdrpouByUid($this->data['uid'] ?? '');
 
         return OrganizationPosition::query()
-            ->where('order', (int) ($uid[1] ?? 0))
-            ->whereHas('organization', fn (Builder $query): Builder => $query->where('edrpou', $uid[0]))
-            ->firstOrNew();
+            ->whereHas('organization', fn (Builder $query): Builder => $query->where('edrpou', $edrpou))
+            ->firstOrNew(['order' => $order]);
     }
 
     public static function getCompletedNotificationBody(Import $import): string

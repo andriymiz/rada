@@ -176,7 +176,7 @@ it('displays the linked unit name instead of a stored custom group name', functi
     livewire(OrganizationPositionsRelationManager::class, [
         'ownerRecord' => $organization,
         'pageClass' => EditOrganization::class,
-    ])->assertTableColumnStateSet('display_unit_name', 'Департамент', $position);
+    ])->assertSee('Департамент')->assertDontSee('Апарат управління');
 });
 
 it('groups structure positions by linked units and custom names while keeping global reordering', function (): void {
@@ -315,7 +315,7 @@ it('imports and updates orgStructure rows while resolving units only within thei
     ]);
     $unit = OrganizationUnit::factory()
         ->for($organization, 'organization')
-        ->create(['uid' => 'unit-local', 'full_name' => 'Департамент освіти']);
+        ->create(['full_name' => 'Департамент освіти']);
 
     OrganizationPositionImporter::test(columnMap: organizationPositionImportMap())
         ->import(organizationPositionImportRow(['unitName' => $unit->full_name]))
@@ -543,7 +543,7 @@ it('exports orgStructure with the required columns and all organizations', funct
     ]);
     $unit = OrganizationUnit::factory()
         ->for($secondOrganization, 'organization')
-        ->create(['uid' => 'department-1', 'full_name' => 'Департамент']);
+        ->create(['full_name' => 'Департамент']);
     $secondPosition = $secondOrganization->organizationPositions()->create([
         'order' => 31,
         'name' => 'Спеціаліст',

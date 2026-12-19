@@ -56,7 +56,6 @@ class PersonForm
                         ->native(false),
                     DatePicker::make('date_of_birth')
                         ->label('Дата народження')
-                        ->required()
                         ->native(false)
                         ->maxDate(now()),
                 ])

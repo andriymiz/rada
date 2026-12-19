@@ -8,6 +8,26 @@ use Illuminate\Support\Str;
 
 class ImportHelper
 {
+    private const ORGANIZATION_UID_PATTERN = '/^(?<organization_edrpou>\d{8})-(?<order>[1-9]\d{0,9})$/D';
+
+    public static function getOrderByUid(string $uid): ?int
+    {
+        if (preg_match(self::ORGANIZATION_UID_PATTERN, $uid, $matches) !== 1) {
+            return null;
+        }
+
+        return (int) $matches['order'];
+    }
+
+    public static function getEdrpouByUid(string $uid): ?string
+    {
+        if (preg_match(self::ORGANIZATION_UID_PATTERN, $uid, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches['organization_edrpou'];
+    }
+
     public static function getCompletedNotificationBody(Import $import): string
     {
         return class_basename($import->importer)

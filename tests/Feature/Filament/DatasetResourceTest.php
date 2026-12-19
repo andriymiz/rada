@@ -12,7 +12,6 @@ use App\Models\DatasetGroup;
 use App\Models\DatasetResource as DatasetResourceModel;
 use App\Models\Organization;
 use App\Models\User;
-use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Icons\Heroicon;
@@ -568,64 +567,6 @@ it('provides a portal download link with an encoded resource name', function ():
             'https://portal.example.test/dataset/dataset-package-id/resource/portal-resource-id/download/%D0%B4%D0%B0%D0%BD%D1%96%20%D0%B7%D0%B0%20%D1%80%D1%96%D0%BA.csv',
             $resource,
         );
-});
-
-it('starts a data archive import from the resource row', function (): void {
-    config([
-        'services.open_data.base_url' => 'https://data.gov.ua',
-        'services.open_data.api_token' => 'test-token',
-    ]);
-    $dataset = Dataset::factory()->create(['external_id' => 'dataset-package-id']);
-    $resource = DatasetResourceModel::factory()->for($dataset)->create([
-        'external_id' => 'portal-resource-id',
-        'name' => 'register.csv',
-    ]);
-    Http::preventStrayRequests();
-    Http::fake([
-        'data.gov.ua/api/3/action/datapusher_submit' => Http::response([
-            'success' => true,
-            'result' => true,
-        ]),
-    ]);
-
-    livewire(ResourcesRelationManager::class, [
-        'ownerRecord' => $dataset,
-        'pageClass' => EditDataset::class,
-    ])
-        ->assertTableActionExists('uploadToArchive', fn (Action $action): bool => $action->isConfirmationRequired(), $resource)
-        ->mountTableAction('uploadToArchive', $resource)
-        ->callMountedTableAction()
-        ->assertNotified('Завантаження в архів даних розпочато');
-
-    Http::assertSentCount(1);
-});
-
-it('notifies when the portal does not accept a data archive import', function (): void {
-    config([
-        'services.open_data.base_url' => 'https://data.gov.ua',
-        'services.open_data.api_token' => 'test-token',
-    ]);
-    $dataset = Dataset::factory()->create(['external_id' => 'dataset-package-id']);
-    $resource = DatasetResourceModel::factory()->for($dataset)->create([
-        'external_id' => 'portal-resource-id',
-    ]);
-    Http::preventStrayRequests();
-    Http::fake([
-        'data.gov.ua/api/3/action/datapusher_submit' => Http::response([
-            'success' => true,
-            'result' => false,
-        ]),
-    ]);
-
-    livewire(ResourcesRelationManager::class, [
-        'ownerRecord' => $dataset,
-        'pageClass' => EditDataset::class,
-    ])
-        ->mountTableAction('uploadToArchive', $resource)
-        ->callMountedTableAction()
-        ->assertNotified('Портал не запустив завантаження');
-
-    Http::assertSentCount(1);
 });
 
 it('shows resource size and description instead of the identifier', function (): void {

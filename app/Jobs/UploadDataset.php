@@ -49,11 +49,6 @@ class UploadDataset implements ShouldQueue
                 ->danger()
                 ->sendToDatabase($this->export->user);
 
-            Log::error('Dataset register upload failed', [
-                'export' => $this->export,
-                'exception' => $exception,
-            ]);
-
             report($exception);
         } finally {
             $stream->close();

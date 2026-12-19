@@ -18,16 +18,18 @@ class OfficialsRelationManager extends RelationManager
 
     protected static ?string $title = 'Працівники';
 
-    protected static ?string $recordTitleAttribute = 'position';
+    protected static ?string $recordTitleAttribute = 'organizationPosition.name';
 
     public function form(Schema $schema): Schema
     {
-        return OfficialForm::configure($schema);
+        return OfficialForm::configure($schema, (int) $this->getOwnerRecord()->getKey());
     }
 
     public function table(Table $table): Table
     {
         return OfficialsTable::configure($table)
+            ->defaultSort('order')
+            ->reorderable('order')
             ->headerActions([
                 CreateAction::make(),
             ])

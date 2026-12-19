@@ -5,11 +5,12 @@ namespace App\Filament\Imports;
 use App\Enums\Gender;
 use App\Models\Employee;
 use App\Models\Organization;
+use App\Models\OrganizationPosition;
 use App\Models\Person;
-use App\Models\TerritorialUnit;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
+use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
 class OfficialImporter extends Importer
@@ -22,6 +23,13 @@ class OfficialImporter extends Importer
     public static function getColumns(): array
     {
         return [
+            ImportColumn::make('uid')
+                ->label('Ідентифікатор')
+                ->rules(['bail', 'required', 'string', 'regex:/^\d{8}-[1-9]\d{0,9}$/', 'max:255'])
+                ->fillRecordUsing(function (Employee $record, string $state): void {
+                    $record->order = ImportHelper::getOrderByUid($state);
+                }),
+
             ImportColumn::make('name')
                 ->label('ПІБ')
                 ->rules(['required', 'string', 'max:255'])
@@ -33,10 +41,50 @@ class OfficialImporter extends Importer
                 ->rules(['required'])
                 ->fillRecordUsing(fn (): null => null),
 
-            ImportColumn::make('position')
+            ImportColumn::make('position_id')
                 ->label('Посада')
                 ->guesses(['positionName'])
-                ->rules(['required', 'string', 'max:255']),
+                ->rules(['required', 'string', 'max:255'])
+                ->relationship(
+                    'organizationPosition',
+                    resolveUsing: function (string $state, array $data): ?OrganizationPosition {
+                        $organizationEdrpou = $data['orgId'] ?? null;
+                        $unitId = ImportHelper::normalizeNullCastState($data['unitId'] ?? null, $data['unitId'] ?? null);
+                        $unitName = ImportHelper::normalizeNullCastState($data['unitName'] ?? null, $data['unitName'] ?? null);
+
+                        $query = OrganizationPosition::query()
+                            ->where('name', $state)
+                            ->whereHas('organization', fn (Builder $query): Builder => $query
+                                ->where('edrpou', $organizationEdrpou));
+
+                        if (filled($unitId)) {
+                            $unitOrder = ImportHelper::getOrderByUid((string) $unitId);
+                            $unitEdrpou = ImportHelper::getEdrpouByUid((string) $unitId);
+
+                            if ($unitOrder === null || $unitEdrpou !== $organizationEdrpou) {
+                                return null;
+                            }
+
+                            $query->whereHas('organizationUnit', fn (Builder $query): Builder => $query
+                                ->where('order', $unitOrder)
+                                ->whereHas('organization', fn (Builder $query): Builder => $query
+                                    ->where('edrpou', $organizationEdrpou)));
+                        } elseif (filled($unitName)) {
+                            $query->where(fn (Builder $query): Builder => $query
+                                ->where('unit_name', $unitName)
+                                ->orWhereHas('organizationUnit', fn (Builder $query): Builder => $query
+                                    ->where('full_name', $unitName)
+                                    ->whereHas('organization', fn (Builder $query): Builder => $query
+                                        ->where('edrpou', $organizationEdrpou))));
+                        } else {
+                            $query->whereNull('unit_id')->whereNull('unit_name');
+                        }
+
+                        $matches = $query->limit(2)->get();
+
+                        return $matches->count() === 1 ? $matches->sole() : null;
+                    },
+                ),
 
             ImportColumn::make('orgId')
                 ->label('Код організації')
@@ -71,62 +119,19 @@ class OfficialImporter extends Importer
                 ->label('Телефон')
                 ->guesses(['telephone'])
                 ->castStateUsing(ImportHelper::normalizePhoneCastState(...))
-                ->rules(['required', 'string', 'max:255', 'not_regex:/,/']),
+                ->rules(['nullable', 'string', 'max:255', 'not_regex:/,/']),
 
             ImportColumn::make('email')
                 ->label('Електронна пошта')
                 ->guesses(['email'])
-                ->rules(['required', 'email', 'max:255']),
+                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
+                ->rules(['nullable', 'email', 'max:255']),
 
             ImportColumn::make('unitId')->label('Код підрозділу')
                 ->fillRecordUsing(fn (): null => null),
 
             ImportColumn::make('unitName')->label('Назва підрозділу')
                 ->fillRecordUsing(fn (): null => null),
-
-            ImportColumn::make('territorialUnit')
-                ->label('КАТОТТГ')
-                ->guesses(['CATUTTC'])
-                ->rules(['required', 'string', 'size:19'])
-                ->relationship(resolveUsing: fn (array $data): ?TerritorialUnit => TerritorialUnit::query()
-                    ->where('katottg_code', $data['territorialUnit'])
-                    ->whereLevel(4)
-                    ->first()),
-            ImportColumn::make('addressAdminUnitL1')
-                ->label('Країна')
-                ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('addressAdminUnitL2')
-                ->label('Область')
-                ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('addressAdminUnitL3')
-                ->label('Район')
-                ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('addressAdminUnitL4')
-                ->label('Громада')
-                ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('addressPostName')
-                ->label('Населений пункт')
-                ->fillRecordUsing(fn (): null => null),
-            ImportColumn::make('address_post_code')
-                ->label('Поштовий індекс')
-                ->guesses(['addressPostCode'])
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:12']),
-            ImportColumn::make('address_thoroughfare')
-                ->label('Вулиця')
-                ->guesses(['addressThoroughfare'])
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:255']),
-            ImportColumn::make('address_locator_designator')
-                ->label('Номер будинку (об’єкта)')
-                ->guesses(['addressLocatorDesignator'])
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:255']),
-            ImportColumn::make('address_locator_name')
-                ->label('Назва будівлі або її частини')
-                ->guesses(['addressLocatorName'])
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:255']),
 
             ImportColumn::make('opening_hours')
                 ->label('Графік прийому')
@@ -144,17 +149,12 @@ class OfficialImporter extends Importer
 
     public function resolveRecord(): Employee
     {
-        $organization = $this->resolveOrganization();
-        [$lastName, $firstName, $middleName] = ImportHelper::parseName($this->data['name'] ?? '');
+        $order = ImportHelper::getOrderByUid($this->data['uid'] ?? '');
+        $edrpou = ImportHelper::getEdrpouByUid($this->data['uid'] ?? '');
 
         return Employee::query()
-            ->select('employees.*')
-            ->join('people', 'people.id', '=', 'employees.person_id')
-            ->where('people.last_name', $lastName)
-            ->where('people.first_name', $firstName)
-            ->where('people.middle_name', $middleName)
-            ->whereBelongsTo($organization, 'organization')
-            ->firstOrNew([], ['organization_id' => $organization->getKey()]);
+            ->whereHas('organization', fn (Builder $query): Builder => $query->where('edrpou', $edrpou))
+            ->firstOrNew(['order' => $order]);
     }
 
     protected function beforeSave(): void
@@ -171,7 +171,7 @@ class OfficialImporter extends Importer
 
         $employee->person()->associate($person);
         $employee->organization()->associate($this->resolveOrganization());
-        $employee->is_post = true;
+        $employee->has_public_post = true;
     }
 
     public static function getCompletedNotificationBody(Import $import): string

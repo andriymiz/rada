@@ -24,7 +24,12 @@ class OrganizationUnitImporter extends Importer
     public static function getColumns(): array
     {
         return [
-            ImportColumn::make('uid')->label('Ідентифікатор')->rules(['required', 'string', 'max:255']),
+            ImportColumn::make('uid')
+                ->label('Ідентифікатор')
+                ->rules(['bail', 'required', 'string', 'regex:/^\d{8}-[1-9]\d{0,9}$/', 'max:255'])
+                ->fillRecordUsing(function (OrganizationUnit $record, string $state): void {
+                    $record->order = ImportHelper::getOrderByUid($state);
+                }),
             ImportColumn::make('full_name')->label('Назва')->guesses(['name'])->rules(['required', 'string', 'max:255']),
             ImportColumn::make('description')->label('Опис')->rules(['required', 'string', 'max:300']),
             ImportColumn::make('constituent_doc')->label('Установчий документ')->guesses(['constituentDocUrl'])
@@ -39,11 +44,7 @@ class OrganizationUnitImporter extends Importer
                 ->rules(['required', 'string', 'size:8'])
                 ->relationship(resolveUsing: 'edrpou'),
             ImportColumn::make('parentUnit')->label('Ідентифікатор батьківського підрозділу')->guesses(['subUnitOfId'])
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:255'])
-                ->relationship(resolveUsing: fn (mixed $state, array $data): ?OrganizationUnit => OrganizationUnit::query()
-                    ->where('uid', $state)
-                    ->whereHas('organization', fn (Builder $query): Builder => $query->where('edrpou', $data['organization'] ?? null))
-                    ->first()),
+                ->fillRecordUsing(fn (): null => null),
             ImportColumn::make('subUnitOfName')->label('Назва батьківського підрозділу')
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))->rules(['nullable', 'string', 'max:255'])
                 ->fillRecordUsing(fn (): null => null),
@@ -82,11 +83,12 @@ class OrganizationUnitImporter extends Importer
 
     public function resolveRecord(): OrganizationUnit
     {
-        $uid = $this->data['uid'] ?? null;
+        $order = ImportHelper::getOrderByUid($this->data['uid'] ?? '');
+        $edrpou = ImportHelper::getEdrpouByUid($this->data['uid'] ?? '');
 
-        return is_string($uid) && filled($uid)
-            ? OrganizationUnit::query()->firstOrNew(['uid' => $uid])
-            : new OrganizationUnit;
+        return OrganizationUnit::query()
+            ->whereHas('organization', fn (Builder $query): Builder => $query->where('edrpou', $edrpou))
+            ->firstOrNew(['order' => $order]);
     }
 
     protected function afterSave(): void

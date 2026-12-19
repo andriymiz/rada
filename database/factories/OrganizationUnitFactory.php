@@ -20,7 +20,6 @@ class OrganizationUnitFactory extends Factory
     public function definition(): array
     {
         return [
-            'uid' => fake()->unique()->uuid(),
             'organization_id' => Organization::factory(),
             'head_id' => function (array $attributes): int {
                 return Employee::factory()->create(['organization_id' => $attributes['organization_id']])->getKey();

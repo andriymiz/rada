@@ -23,8 +23,10 @@ class OrganizationUnitExporter extends BaseExporter
             ExportColumn::make('head.position')->label('headPost'),
             ExportColumn::make('organization.edrpou')->label('unitOfId'),
             ExportColumn::make('organization.full_name')->label('unitOfName'),
-            ExportColumn::make('parentUnit.uid')->label('subUnitOfId'),
-            ExportColumn::make('parentUnit.full_name')->label('subUnitOfName'),
+            ExportColumn::make('parentUnit.uid')->label('subUnitOfId')
+                ->state(fn (): null => null),
+            ExportColumn::make('parentUnit.full_name')->label('subUnitOfName')
+                ->state(fn (): null => null),
             ExportColumn::make('territorialUnit.katottg_code')->label('CATUTTC'),
             ExportColumn::make('addressAdminUnitL1')->label('addressAdminUnitL1')
                 ->state(fn (): string => 'Україна'),
@@ -49,11 +51,12 @@ class OrganizationUnitExporter extends BaseExporter
      */
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with([
-            'organization',
-            'head.person',
-            'parentUnit',
-            'territorialUnit.parent.parent.parent',
-        ]);
+        return $query
+            ->orderBy('order')
+            ->with([
+                'organization',
+                'head.person',
+                'territorialUnit.parent.parent.parent',
+            ]);
     }
 }

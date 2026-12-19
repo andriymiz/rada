@@ -6,6 +6,8 @@ use App\Filament\Imports\OrganizationImporter;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
 use App\Models\Employee;
 use App\Models\Organization;
+use App\Models\OrganizationPosition;
+use App\Models\OrganizationUnit;
 use App\Models\Person;
 use App\Models\User;
 use Filament\Actions\Exports\ContentGenerators\CsvExportContentGenerator;
@@ -27,6 +29,13 @@ it('exports officials using the posts csv schema', function (): void {
         'edrpou' => '04058410',
         'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
+    $unit = OrganizationUnit::factory()->for($organization)->create([
+        'full_name' => 'Відділ освіти',
+        'head_id' => null,
+    ]);
+    $position = OrganizationPosition::factory()->for($organization)->for($unit, 'organizationUnit')->create([
+        'name' => 'Міський голова',
+    ]);
     $person = Person::factory()->create([
         'last_name' => 'Коваль',
         'first_name' => 'Олена',
@@ -38,7 +47,8 @@ it('exports officials using the posts csv schema', function (): void {
         ->for($organization, 'organization')
         ->create([
             'position' => 'Міський голова',
-            'is_post' => true,
+            'position_id' => $position->getKey(),
+            'has_public_post' => true,
             'image' => 'https://example.com/photo.jpg',
             'homepage' => 'https://example.com/official',
             'email' => 'public@example.gov.ua',
@@ -47,15 +57,15 @@ it('exports officials using the posts csv schema', function (): void {
             'opening_hours' => 'Пн 09:00-12:00',
             'availability_restriction' => 'За попереднім записом',
         ]);
-    $official->load(['person', 'organization']);
+    $official->load(['person', 'organization', 'organizationPosition.organizationUnit']);
 
     expect(OfficialExporter::test()->export($official))->toBe([
-        (string) $official->id,
+        '04058410-1',
         'Коваль Олена Вікторівна',
         '2',
         'Міський голова',
-        'null',
-        'null',
+        $unit->uid,
+        $unit->full_name,
         '04058410',
         'ЗБОРІВСЬКА МІСЬКА РАДА',
         'https://example.com/photo.jpg',
@@ -104,17 +114,17 @@ it('exports null optional values and unknown gender when the official has no add
         ->for($organization, 'organization')
         ->create([
             'position' => 'Секретар',
-            'is_post' => true,
+            'has_public_post' => true,
             'image' => null,
             'homepage' => null,
         ]);
     $official->load(['person', 'organization']);
 
     expect(OfficialExporter::test()->export($official))->toBe([
-        (string) $official->id,
+        '04058410-1',
         'Коваль Олена',
         '0',
-        'Секретар',
+        'null',
         'null',
         'null',
         '04058410',
@@ -136,12 +146,12 @@ it('exports officials from all organizations through the organizations page', fu
     $second = Organization::factory()->create(['full_name' => 'Друга організація', 'edrpou' => '87654321']);
     $firstPerson = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     $secondPerson = Person::factory()->create(['last_name' => 'Мельник', 'first_name' => 'Іван', 'middle_name' => null]);
-    Employee::factory()->for($firstPerson)->for($first, 'organization')->create(['position' => 'Директор', 'is_post' => true]);
-    Employee::factory()->for($secondPerson)->for($second, 'organization')->create(['position' => 'Секретар', 'is_post' => true]);
+    Employee::factory()->for($firstPerson)->for($first, 'organization')->create(['position' => 'Директор', 'has_public_post' => true]);
+    Employee::factory()->for($secondPerson)->for($second, 'organization')->create(['position' => 'Секретар', 'has_public_post' => true]);
     $unlistedPerson = Person::factory()->create(['last_name' => 'Ткач', 'first_name' => 'Марія', 'middle_name' => null]);
     Employee::factory()->for($unlistedPerson)->for($first, 'organization')->create([
         'position' => 'Не експортувати',
-        'is_post' => false,
+        'has_public_post' => false,
     ]);
 
     livewire(ListOrganizations::class)
@@ -162,7 +172,8 @@ it('exports officials from all organizations through the organizations page', fu
 
     expect($rows)->toHaveCount(2)
         ->and(array_column($rows, 'name'))->toBe(['Коваль Олена', 'Мельник Іван'])
-        ->and(array_column($rows, 'orgId'))->toBe(['12345678', '87654321']);
+        ->and(array_column($rows, 'orgId'))->toBe(['12345678', '87654321'])
+        ->and(array_column($rows, 'uid'))->toBe(['12345678-1', '87654321-1']);
 });
 
 it('continues to export organizations from the same page', function (): void {

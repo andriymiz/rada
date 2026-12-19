@@ -56,11 +56,13 @@ class OrganizationExporter extends BaseExporter
      */
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with([
-            'head.person',
-            'group',
-            'parentOrganization',
-            'territorialUnit.parent.parent.parent',
-        ]);
+        return $query
+            ->orderBy('order')
+            ->with([
+                'head.person',
+                'group',
+                'parentOrganization',
+                'territorialUnit.parent.parent.parent',
+            ]);
     }
 }

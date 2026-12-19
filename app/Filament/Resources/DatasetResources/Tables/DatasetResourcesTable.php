@@ -71,29 +71,6 @@ class DatasetResourcesTable
                         return $portal->getResourceFileUrl($record->dataset->external_id, $record->external_id, $record->name);
                     })
                     ->openUrlInNewTab(),
-                Action::make('uploadToArchive')
-                    ->label('Завантажити в архів даних')
-                    ->icon(Heroicon::OutlinedCircleStack)
-                    ->iconButton()
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (DatasetResource $record): string => 'Завантажити '.$record->name.' в архів даних')
-                    ->action(function (DatasetResource $record, OpenDataPortal $portal): void {
-                        if ($portal->submitResourceToArchive($record)) {
-                            Notification::make()
-                                ->title('Завантаження в архів даних розпочато')
-                                ->body('Статус можна перевірити після завершення обробки.')
-                                ->success()
-                                ->send();
-
-                            return;
-                        }
-
-                        Notification::make()
-                            ->title('Портал не запустив завантаження')
-                            ->body('Служба DataPusher не прийняла ресурс до обробки.')
-                            ->danger()
-                            ->send();
-                    }),
                 Action::make('openPortalResource')
                     ->label('Відкрити на порталі')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

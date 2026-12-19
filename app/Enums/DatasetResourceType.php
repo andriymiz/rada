@@ -7,6 +7,7 @@ use Filament\Support\Contracts\HasLabel;
 enum DatasetResourceType: string implements HasLabel
 {
     case Organizations = 'organizations.csv';
+    case OrganizationUnits = 'organizationalUnits.csv';
     case OrganizationStructure = 'orgStructure.csv';
     case Posts = 'posts.csv';
     case Deputies = 'deputies.csv';
@@ -18,6 +19,7 @@ enum DatasetResourceType: string implements HasLabel
     {
         return match ($this) {
             self::Organizations => 'Організації (organizations.csv)',
+            self::OrganizationUnits => 'Підрозділи (organizationalUnits.csv)',
             self::OrganizationStructure => 'Структура (orgStructure.csv)',
             self::Posts => 'Посадовці (posts.csv)',
             self::Deputies => 'Депутати (deputies.csv)',

@@ -226,7 +226,6 @@ class OrganizationImporter extends Importer
         );
 
         $employee->position = $headPost;
-        $employee->is_post = true;
         $employee->save();
 
         $organization->head()->associate($employee);

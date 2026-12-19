@@ -33,7 +33,6 @@ class OrganizationUnitsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                TextInput::make('uid')->label('Ідентифікатор')->required()->maxLength(255)->unique(ignoreRecord: true),
                 TextInput::make('full_name')->label('Повна назва')->required()->maxLength(255),
                 TextInput::make('short_name')->label('Коротка назва')->maxLength(255),
                 Textarea::make('description')->label('Опис')->required()->maxLength(300)->columnSpanFull(),
@@ -61,7 +60,7 @@ class OrganizationUnitsRelationManager extends RelationManager
                     ->relationship('head', 'position', modifyQueryUsing: fn (Builder $query): Builder => $query
                         ->where('organization_id', $this->getOwnerRecord()->getKey())
                         ->with('person'))
-                    ->getOptionLabelFromRecordUsing(fn (Employee $record): string => $record->person->full_name.' — '.$record->position)
+                    ->getOptionLabelFromRecordUsing(fn (Employee $record): string => $record->person->short_name)
                     ->searchable()
                     ->getSearchResultsUsing(function (string $search): array {
                         $parts = preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -79,7 +78,7 @@ class OrganizationUnitsRelationManager extends RelationManager
                                     }
                                 }))
                             ->with('person')->limit(50)->get()
-                            ->mapWithKeys(fn (Employee $employee): array => [$employee->getKey() => $employee->person->full_name.' — '.$employee->position])
+                            ->mapWithKeys(fn (Employee $employee): array => [$employee->getKey() => $employee->person->short_name])
                             ->all();
                     })
                     ->rule(Rule::exists('employees', 'id')->where('organization_id', $this->getOwnerRecord()->getKey())),
@@ -107,11 +106,13 @@ class OrganizationUnitsRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('full_name')
             ->columns([
+                TextColumn::make('order')->label('№')->sortable(),
                 TextColumn::make('full_name')->label('Назва')->searchable()->sortable()->wrap(),
-                TextColumn::make('uid')->label('Ідентифікатор')->searchable()->sortable(),
-                TextColumn::make('head.person.full_name')->label('Керівник'),
+                TextColumn::make('head.person.short_name')->label('Керівник'),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['head.person', 'parentUnit'])->withCount('childUnits'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['organization', 'head.person', 'parentUnit.organization'])->withCount('childUnits'))
+            ->defaultSort('order')
+            ->reorderable('order')
             ->headerActions([
                 CreateAction::make(),
             ])

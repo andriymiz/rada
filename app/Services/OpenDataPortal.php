@@ -23,29 +23,13 @@ class OpenDataPortal
     {
         return Http::acceptJson()
             ->baseUrl(config('services.open_data.base_url'))
-            ->connectTimeout(5)
-            ->timeout(60)
-            // ->withoutRedirecting()
+            ->withUserAgent('RadaPortal')
             ->withHeaders(['Authorization' => config('services.open_data.api_token')])
             ->attach('upload', $stream, $resource->name, ['Content-Type' => 'multipart/form-data'])
             ->post('/api/3/action/resource_patch', ['id' => $resource->external_id])
-            ->throw(fn ($response, $error) => logger()->error("Failed to upload resource [{$resource->external_id}]: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
+            ->dontTruncateExceptions()
+            ->throw()
             ->json();
-    }
-
-    public function submitResourceToArchive(DatasetResource $resource): bool
-    {
-        return Http::acceptJson()
-            ->baseUrl(config('services.open_data.base_url'))
-            ->connectTimeout(5)
-            ->timeout(60)
-            ->withHeaders(['Authorization' => config('services.open_data.api_token')])
-            ->post('/api/3/action/datapusher_submit', [
-                'resource_id' => $resource->external_id,
-                'ignore_hash' => true,
-            ])
-            ->throw(fn ($response, $error) => logger()->error("Failed to submit resource [{$resource->external_id}] to archive: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
-            ->json('result');
     }
 
     public function getOrganizationUrl(): string
@@ -65,6 +49,8 @@ class OpenDataPortal
     {
         return Http::acceptJson()
             ->baseUrl(config('services.open_data.base_url'))
+            ->withUserAgent('RadaPortal')
+            ->withHeaders(['Authorization' => config('services.open_data.api_token')])
             ->get('/api/3/action/package_search', [
                 'q' => filled($search) ? $search : '*',
                 'rows' => 10,
@@ -350,19 +336,14 @@ class OpenDataPortal
      */
     private function getResourceActionResult(string $action, array $parameters): array
     {
-        $response = Http::acceptJson()
-            ->connectTimeout(3)
-            ->timeout(10)
+        return Http::acceptJson()
             ->baseUrl(config('services.open_data.base_url'))
+            ->withUserAgent('RadaPortal')
+            ->withHeaders(['Authorization' => config('services.open_data.api_token')])
             ->get('/api/3/action/'.$action, $parameters)
-            ->throw();
-        $result = $response->json('result');
-
-        if ($response->json('success') !== true || ! is_array($result)) {
-            throw new UnexpectedValueException("The open data portal returned invalid data for [{$action}].");
-        }
-
-        return $result;
+            ->dontTruncateExceptions()
+            ->throw()
+            ->json('result');
     }
 
     /**
@@ -403,11 +384,12 @@ class OpenDataPortal
     private function getPackage(string $packageId): array
     {
         return Http::acceptJson()
-            ->connectTimeout(3)
-            ->timeout(10)
             ->baseUrl(config('services.open_data.base_url'))
+            ->withUserAgent('RadaPortal')
+            ->withHeaders(['Authorization' => config('services.open_data.api_token')])
             ->get('/api/3/action/package_show', ['id' => $packageId])
-            ->throw(fn ($response, $error) => logger()->error("Failed to get package [{$packageId}]: ", ['response' => $response->body(), 'error' => $error->getMessage()]))
+            ->dontTruncateExceptions()
+            ->throw()
             ->json('result');
     }
 
