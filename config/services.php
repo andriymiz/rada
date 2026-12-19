@@ -35,6 +35,7 @@ return [
         ],
     ],
 
+    // Docs: https://docs.ckan.org/en/2.12/api/index.html
     'open_data' => [
         'base_url' => env('OPEN_DATA_PORTAL_URL', 'https://data.gov.ua'),
         'organization_id' => env('OPEN_DATA_PORTAL_ORGANIZATION_ID'),

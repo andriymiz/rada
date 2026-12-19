@@ -21,8 +21,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use UnexpectedValueException;
 
 class DatasetForm
 {
@@ -44,7 +45,7 @@ class DatasetForm
                     ->columnSpan(2),
                 Select::make('group_id')
                     ->label('Група')
-                    ->relationship('group', 'name')
+                    ->relationship('group', 'name', fn (Builder $query): Builder => $query->orderBy('sort'))
                     ->preload()
                     ->columnSpan(2)
                     ->createOptionForm(static fn (): array => self::groupOptionForm())
@@ -100,13 +101,7 @@ class DatasetForm
                                     ->required(),
                             ])
                             ->action(function (array $data, Set $schemaSet): void {
-                                $packageId = $data['package_id'] ?? null;
-
-                                if (! is_string($packageId) || blank($packageId)) {
-                                    throw new UnexpectedValueException('Choose a dataset from the open data portal.');
-                                }
-
-                                $schemaSet('external_id', $packageId);
+                                $schemaSet('external_id', $data['package_id'] ?? null);
                             }),
                     )
                     ->live(onBlur: true)
@@ -120,7 +115,10 @@ class DatasetForm
                             ->label('Частота оновлення')
                             ->formatStateUsing(fn (DatasetUpdateFrequency $state): string => $state->getLabel()),
                         TextEntry::make('meta.keywords')->label('Ключові слова'),
-                        TextEntry::make('meta.purpose')->label('Підстава та призначення'),
+                        TextEntry::make('meta.purpose')
+                            ->label('Підстава та призначення')
+                            ->formatStateUsing(fn (?string $state): string => self::formatPurpose($state))
+                            ->html(),
                         TextEntry::make('meta.contact_point_name')->label('Контактна особа'),
                         TextEntry::make('meta.contact_point_email')->label('Електронна пошта'),
                     ])
@@ -159,6 +157,36 @@ class DatasetForm
                     ->columnSpanFull(),
             ])
             ->columns(4);
+    }
+
+    private static function formatPurpose(?string $purpose): string
+    {
+        return Str::of($purpose)
+            ->split('/\R/u')
+            ->map(fn (string $line): string => trim($line))
+            ->filter(fn (string $line): bool => $line !== '')
+            ->values()
+            ->map(function (string $line): string {
+                $link = self::getPurposeLink($line);
+
+                return $link['url'] !== null
+                    ? '<a href="'.e($link['url']).'" class="underline" target="_blank" rel="noopener noreferrer">'.e($link['label']).' /></a>'
+                    : e($link['label']);
+            })
+            ->implode('<br>');
+    }
+
+    /**
+     * @return array{url: string|null, label: string}
+     */
+    private static function getPurposeLink(string $line): array
+    {
+        preg_match('/^(.*?)\s*\((https?:\/\/[^\s)]+)\)/i', $line, $matches);
+
+        return [
+            'url' => $matches[2] ?? null,
+            'label' => trim($matches[1] ?? $line),
+        ];
     }
 
     /**

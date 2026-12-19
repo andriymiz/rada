@@ -54,6 +54,7 @@ class OpenDataPortal
             ->get('/api/3/action/package_search', [
                 'q' => filled($search) ? $search : '*',
                 'rows' => 10,
+                'include_private' => true,
                 'fq' => 'owner_org:"'.config('services.open_data.organization_id').'"',
             ])
             ->throw()

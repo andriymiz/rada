@@ -720,6 +720,35 @@ it('does not display resource formats in dataset metadata', function () {
         ->assertDontSee('Формати ресурсів');
 });
 
+it('renders purpose statements on separate lines and links lines with cited URLs', function (): void {
+    $purpose = <<<'PURPOSE'
+        Закон від 13.01.2011 № 2939-VI «Про доступ до публічної інформації» (https://zakon.rada.gov.ua/laws/show/2939-17)
+        Розпорядження міського голови № 111/1 від 17 липня 2019 року Про забезпечення доступу до публічної інформації, розпорядником якої є Зборівська міська рада
+        <script>alert(1)</script>
+        PURPOSE;
+    $dataset = Dataset::factory()->create([
+        'external_id' => 'c65f219b-4f4e-4e51-8dc6-7a1df3001252',
+    ]);
+    $dataset->meta()->create([
+        'description' => 'Опис набору.',
+        'accrual_periodicity' => 'once a year',
+        'keywords' => ['реєстр'],
+        'purpose' => $purpose,
+        'contact_point_name' => 'Контакт',
+        'contact_point_email' => 'contact@example.gov.ua',
+    ]);
+
+    livewire(EditDataset::class, ['record' => $dataset->getKey()])
+        ->assertSee('Закон від 13.01.2011 № 2939-VI')
+        ->assertSee('Розпорядження міського голови № 111/1')
+        ->assertSee('href="https://zakon.rada.gov.ua/laws/show/2939-17"', false)
+        ->assertSee('class="underline"', false)
+        ->assertSee(' />', false)
+        ->assertDontSee('(https://zakon.rada.gov.ua/laws/show/2939-17)')
+        ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+        ->assertDontSee('<script>alert(1)</script>', false);
+});
+
 it('renders a documentation action that opens the recommendation in a new tab', function (): void {
     $dataset = Dataset::factory()->create([
         'rec_code' => DatasetRecommendation::LocalDeputies,
