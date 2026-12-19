@@ -8,7 +8,6 @@ use App\Enums\DatasetUpdateFrequency;
 use App\Filament\Resources\Datasets\DatasetResource;
 use App\Filament\Resources\Datasets\Pages\EditDataset;
 use App\Models\Dataset;
-use App\Models\DatasetGroup;
 use App\Models\Organization;
 use App\Services\OpenDataPortal;
 use Filament\Actions\Action;
@@ -47,16 +46,14 @@ class DatasetForm
                     ->label('Група')
                     ->relationship('group', 'name', fn (Builder $query): Builder => $query->orderBy('sort'))
                     ->preload()
-                    ->columnSpan(2)
-                    ->createOptionForm(static fn (): array => self::groupOptionForm())
-                    ->editOptionForm(static fn (): array => self::groupOptionForm()),
+                    ->columnSpan(2),
                 Select::make('publisher_id')
                     ->label('Розпорядник')
                     ->relationship('publisher', 'full_name')
                     ->searchable()
                     ->preload()
                     ->columnSpan(2)
-                    ->default(fn (): ?int => Organization::query()->value('id'))
+                    ->default(fn (): ?int => Organization::query()->orderBy('id')->value('id'))
                     ->required(),
                 TextInput::make('info_owner')
                     ->label('Внутрішній розпорядник')
@@ -110,17 +107,23 @@ class DatasetForm
                 Section::make('Додаткова інформація з порталу')
                     ->key('portalMetadata')
                     ->schema([
-                        TextEntry::make('meta.description')->label('Опис'),
+                        TextEntry::make('meta.description')
+                            ->label('Опис')
+                            ->markdown(),
                         TextEntry::make('meta.accrual_periodicity')
                             ->label('Частота оновлення')
                             ->formatStateUsing(fn (DatasetUpdateFrequency $state): string => $state->getLabel()),
-                        TextEntry::make('meta.keywords')->label('Ключові слова'),
+                        TextEntry::make('meta.keywords')
+                            ->label('Ключові слова')
+                            ->badge(),
                         TextEntry::make('meta.purpose')
                             ->label('Підстава та призначення')
                             ->formatStateUsing(fn (?string $state): string => self::formatPurpose($state))
-                            ->html(),
-                        TextEntry::make('meta.contact_point_name')->label('Контактна особа'),
-                        TextEntry::make('meta.contact_point_email')->label('Електронна пошта'),
+                            ->html()
+                            ->prose(),
+                        TextEntry::make('meta.contact_point')
+                            ->label('Контактна особа')
+                            ->markdown(),
                     ])
                     ->headerActions([
                         fn (): Action => Action::make('syncPortalMetadata')
@@ -170,7 +173,7 @@ class DatasetForm
                 $link = self::getPurposeLink($line);
 
                 return $link['url'] !== null
-                    ? '<a href="'.e($link['url']).'" class="underline" target="_blank" rel="noopener noreferrer">'.e($link['label']).' /></a>'
+                    ? '<a href="'.e($link['url']).'" target="_blank" rel="noopener noreferrer">'.e($link['label']).'</a>'
                     : e($link['label']);
             })
             ->implode('<br>');
@@ -186,27 +189,6 @@ class DatasetForm
         return [
             'url' => $matches[2] ?? null,
             'label' => trim($matches[1] ?? $line),
-        ];
-    }
-
-    /**
-     * @return array<int, TextInput>
-     */
-    private static function groupOptionForm(): array
-    {
-        return [
-            TextInput::make('name')
-                ->label('Назва групи')
-                ->required()
-                ->maxLength(255)
-                ->unique(ignoreRecord: true),
-            TextInput::make('sort')
-                ->label('Порядок')
-                ->numeric()
-                ->integer()
-                ->minValue(1)
-                ->default(fn (): int => ((int) DatasetGroup::query()->max('sort')) + 1)
-                ->required(),
         ];
     }
 }

@@ -555,7 +555,6 @@ it('exports orgStructure with the required columns and all organizations', funct
     livewire(ListOrganizations::class)
         ->assertActionExists('import.importOrganizationPositions', fn (ImportAction $action): bool => $action->getImporter() === OrganizationPositionImporter::class)
         ->assertActionExists('export.exportOrganizationPositions', fn (ExportAction $action): bool => $action->getExporter() === OrganizationPositionExporter::class
-            && $action->getFileName(new Export) === 'orgStructure'
             && $action->getFormats() === [ExportFormat::Csv])
         ->mountAction('export')
         ->callAction('exportOrganizationPositions')
@@ -563,7 +562,8 @@ it('exports orgStructure with the required columns and all organizations', funct
 
     $export = Export::query()->sole();
     expect($export->total_rows)->toBe(3)
-        ->and($export->successful_rows)->toBe(3);
+        ->and($export->successful_rows)->toBe(3)
+        ->and($export->file_name)->toBe('orgStructure');
 
     $contents = implode('', iterator_to_array(app(CsvExportContentGenerator::class)($export)));
     $csv = Reader::fromString($contents);

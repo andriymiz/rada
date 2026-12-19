@@ -222,39 +222,6 @@ it('filters datasets by status and restores all records when cleared', function 
         ->assertCanSeeTableRecords([$unknown, $published]);
 });
 
-it('creates and assigns a group from the dataset form dropdown', function (): void {
-    $dataset = Dataset::factory()->create();
-
-    livewire(EditDataset::class, ['record' => $dataset->getKey()])
-        ->callFormComponentAction('group_id', 'createOption', [
-            'name' => 'Звіти та фінанси',
-        ])
-        ->assertHasNoFormErrors()
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    $group = DatasetGroup::query()->where('name', 'Звіти та фінанси')->firstOrFail();
-
-    expect($dataset->refresh()->group_id)->toBe($group->getKey())
-        ->and($dataset->group->name)->toBe('Звіти та фінанси')
-        ->and($group->sort)->toBe(1);
-});
-
-it('renames a group from the dataset form dropdown', function (): void {
-    $group = DatasetGroup::factory()->create(['name' => 'Попередня назва']);
-    $dataset = Dataset::factory()->for($group, 'group')->create();
-
-    livewire(EditDataset::class, ['record' => $dataset->getKey()])
-        ->callFormComponentAction('group_id', 'editOption', [
-            'name' => 'Оновлена назва',
-            'sort' => 5,
-        ])
-        ->assertHasNoFormErrors();
-
-    expect($group->refresh()->name)->toBe('Оновлена назва')
-        ->and($group->sort)->toBe(5);
-});
-
 it('assigns each new dataset the next order within its group', function (): void {
     $group = DatasetGroup::factory()->create();
     $first = Dataset::factory()->for($group, 'group')->create();
@@ -741,12 +708,37 @@ it('renders purpose statements on separate lines and links lines with cited URLs
     livewire(EditDataset::class, ['record' => $dataset->getKey()])
         ->assertSee('Закон від 13.01.2011 № 2939-VI')
         ->assertSee('Розпорядження міського голови № 111/1')
-        ->assertSee('href="https://zakon.rada.gov.ua/laws/show/2939-17"', false)
-        ->assertSee('class="underline"', false)
-        ->assertSee(' />', false)
+        ->assertSee(
+            '<a href="https://zakon.rada.gov.ua/laws/show/2939-17" target="_blank" rel="noopener noreferrer">Закон від 13.01.2011 № 2939-VI «Про доступ до публічної інформації»</a><br />Розпорядження міського голови № 111/1',
+            false,
+        )
         ->assertDontSee('(https://zakon.rada.gov.ua/laws/show/2939-17)')
         ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
         ->assertDontSee('<script>alert(1)</script>', false);
+});
+
+it('renders contact name and linked email together while escaping the name', function (): void {
+    $dataset = Dataset::factory()->create([
+        'external_id' => 'c65f219b-4f4e-4e51-8dc6-7a1df3001252',
+    ]);
+    $dataset->meta()->create([
+        'description' => 'Опис набору.',
+        'accrual_periodicity' => 'once a year',
+        'keywords' => ['реєстр'],
+        'purpose' => 'Підстава.',
+        'contact_point_name' => 'Олена <script>alert(1)</script>',
+        'contact_point_email' => 'contact@example.gov.ua',
+    ]);
+
+    expect($dataset->meta->contact_point)
+        ->toBe('Олена <script>alert(1)</script> ([contact@example.gov.ua](mailto:contact@example.gov.ua))');
+
+    livewire(EditDataset::class, ['record' => $dataset->getKey()])
+        ->assertSee('Олена &lt;script&gt;alert(1)&lt;/script&gt; (', false)
+        ->assertSee('<a href="mailto:contact&#64;example.gov.ua"', false)
+        ->assertSee('contact&#64;example.gov.ua</a>', false)
+        ->assertDontSee('<script>alert(1)</script>', false)
+        ->assertDontSee('Електронна пошта');
 });
 
 it('renders a documentation action that opens the recommendation in a new tab', function (): void {

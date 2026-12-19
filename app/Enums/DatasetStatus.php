@@ -20,7 +20,7 @@ enum DatasetStatus: string implements HasColor, HasLabel
             self::NoInformation => 'Відсутня інформація',
             self::NotPublished => 'Не публікується',
             self::Collecting => 'Збирається інформація',
-            self::Published => 'Опубліковано',
+            self::Published => 'Опрацьовано',
         };
     }
 

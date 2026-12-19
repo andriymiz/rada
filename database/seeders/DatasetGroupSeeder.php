@@ -26,6 +26,7 @@ class DatasetGroupSeeder extends Seeder
                 ['name' => 'Торгівля', 'sort' => 10],
                 ['name' => 'Громадський транспорт', 'sort' => 11],
                 ['name' => 'Участь громадськості та інше', 'sort' => 12],
+                ['name' => 'Інше', 'sort' => 13],
             ],
             uniqueBy: ['name'],
             update: ['updated_at'],

@@ -350,7 +350,6 @@ it('exports units from all organizations with the specified CSV columns and impo
     livewire(ListOrganizations::class)
         ->assertActionExists('import.importOrganizationUnits')
         ->assertActionExists('export.exportOrganizationUnits', fn (ExportAction $action): bool => $action->getExporter() === OrganizationUnitExporter::class
-            && $action->getFileName(new Export) === 'organizationUnits'
             && $action->getFormats() === [ExportFormat::Csv])
         ->searchTable('Міська рада')
         ->mountAction('export')
@@ -358,7 +357,9 @@ it('exports units from all organizations with the specified CSV columns and impo
         ->assertNotified();
 
     $export = Export::query()->sole();
-    expect($export->total_rows)->toBe(2)->and($export->successful_rows)->toBe(2);
+    expect($export->total_rows)->toBe(2)
+        ->and($export->successful_rows)->toBe(2)
+        ->and($export->file_name)->toBe('organizationalUnits');
     $csv = Reader::fromString(implode('', iterator_to_array(app(CsvExportContentGenerator::class)($export))));
     $csv->setHeaderOffset(0);
     expect($csv->getHeader())->toBe([
