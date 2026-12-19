@@ -69,7 +69,6 @@ class ListOrganizations extends ListRecords
                             ->label('Організації')
                             ->pluralModelLabel('організацій')
                             ->exporter(OrganizationExporter::class)
-                            ->fileName('organizations')
                             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                                 'head.person',
                                 'parentOrganization',
@@ -78,19 +77,16 @@ class ListOrganizations extends ListRecords
                             ->label('Підрозділи')
                             ->pluralModelLabel('підрозділів')
                             ->exporter(OrganizationUnitExporter::class)
-                            ->fileName('organizationUnits')
                             ->modifyQueryUsing(fn (): Builder => OrganizationUnitExporter::modifyQuery(OrganizationUnit::query())),
                         ExportAction::make('exportOfficials')
                             ->label('Посадовці')
                             ->pluralModelLabel('посадовців')
                             ->exporter(OfficialExporter::class)
-                            ->fileName('posts')
                             ->modifyQueryUsing(fn (): Builder => OfficialExporter::modifyQuery(Employee::query())),
                         ExportAction::make('exportOrganizationPositions')
                             ->label('Структура')
                             ->pluralModelLabel('записів структури')
                             ->exporter(OrganizationPositionExporter::class)
-                            ->fileName('orgStructure')
                             ->modifyQueryUsing(fn (): Builder => OrganizationPositionExporter::modifyQuery(OrganizationPosition::query())),
                     ]),
             ]),

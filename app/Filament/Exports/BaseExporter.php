@@ -2,7 +2,7 @@
 
 namespace App\Filament\Exports;
 
-use App\Enums\DatasetResourceType;
+use App\Enums\DatasetRecommendation;
 use App\Models\DatasetResource;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -11,6 +11,13 @@ use Illuminate\Support\Number;
 
 abstract class BaseExporter extends Exporter
 {
+    protected static string $fileName;
+
+    public function getFileName(Export $export): string
+    {
+        return static::$fileName;
+    }
+
     public static function getOptionsFormComponents(): array
     {
         return [
@@ -27,31 +34,20 @@ abstract class BaseExporter extends Exporter
             .' '.trans_choice('{1} запис|[2,4] записи|[5,*] записів', $export->total_rows).'.';
     }
 
-    public static function getDatasetResource(Export $export): DatasetResource
+    public function getDatasetResource(Export $export): DatasetResource
     {
-        switch ($export->exporter) {
-            case OrganizationExporter::class:
-                return DatasetResource::query()
-                    ->where('name', DatasetResourceType::Organizations)
-                    ->first();
-            case OrganizationUnitExporter::class:
-                return DatasetResource::query()
-                    ->where('name', DatasetResourceType::OrganizationUnits)
-                    ->first();
-            case OfficialExporter::class:
-                return DatasetResource::query()
-                    ->where('name', DatasetResourceType::Posts)
-                    ->first();
-            case OrganizationPositionExporter::class:
-                return DatasetResource::query()
-                    ->where('name', DatasetResourceType::OrganizationStructure)
-                    ->firstOrFail();
-            case DatasetExporter::class:
-                return DatasetResource::query()
-                    ->where('name', DatasetResourceType::Register)
-                    ->first();
-            default:
-                throw new \InvalidArgumentException('Unknown exporter: '.$export->exporter);
-        }
+        $recommendation = match ($export->exporter) {
+            OrganizationExporter::class => DatasetRecommendation::OrganizationsDirectory,
+            OrganizationUnitExporter::class => DatasetRecommendation::OrganizationStructure,
+            OfficialExporter::class => DatasetRecommendation::OrganizationStructure,
+            OrganizationPositionExporter::class => DatasetRecommendation::OrganizationStructure,
+            DatasetExporter::class => DatasetRecommendation::DatasetsRegister,
+            default => throw new \InvalidArgumentException('Unknown exporter: '.$export->exporter),
+        };
+
+        return DatasetResource::query()
+            ->where('name', $this->getFileName($export).'.csv')
+            ->whereHas('dataset', fn ($query) => $query->where('rec_code', $recommendation))
+            ->firstOrFail();
     }
 }

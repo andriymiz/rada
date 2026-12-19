@@ -46,7 +46,6 @@ class ManageDatasets extends ManageRecords
                 ExportAction::make()
                     ->pluralModelLabel('наборів даних')
                     ->exporter(DatasetExporter::class)
-                    ->fileName('register')
                     ->modifyQueryUsing(fn (Builder $query, array $options): Builder => $query
                         ->when($options['upload_to_portal'] ?? false, fn (Builder $query): Builder => $query
                             ->whereNotNull('external_id')

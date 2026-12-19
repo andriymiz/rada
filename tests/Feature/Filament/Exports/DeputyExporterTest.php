@@ -86,7 +86,8 @@ it('exports contact details only for deputies in the selected convocation', func
         ->assertNotified();
 
     $export = Export::query()->sole();
-    expect($export->total_rows)->toBe(1)
+    expect($export->file_name)->toBe('deputies')
+        ->and($export->total_rows)->toBe(1)
         ->and($export->successful_rows)->toBe(1)
         ->and($export->completed_at)->not->toBeNull();
 

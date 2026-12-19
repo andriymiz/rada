@@ -10,6 +10,8 @@ class DatasetExporter extends BaseExporter
 {
     protected static ?string $model = Dataset::class;
 
+    protected static string $fileName = 'register';
+
     /**
      * @return array<ExportColumn>
      */

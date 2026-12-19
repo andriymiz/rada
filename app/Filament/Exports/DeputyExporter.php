@@ -10,6 +10,8 @@ class DeputyExporter extends BaseExporter
 {
     protected static ?string $model = Deputy::class;
 
+    protected static string $fileName = 'deputies';
+
     /** @return array<ExportColumn> */
     public static function getColumns(): array
     {

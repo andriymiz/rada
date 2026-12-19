@@ -32,7 +32,7 @@ class UploadDataset implements ShouldQueue
         try {
             /** @var BaseExporter $exporter */
             $exporter = $this->export->getExporter([], []);
-            $resource = $exporter::getDatasetResource($this->export);
+            $resource = $exporter->getDatasetResource($this->export);
             $portal->uploadResource($stream, $resource);
 
             Notification::make()

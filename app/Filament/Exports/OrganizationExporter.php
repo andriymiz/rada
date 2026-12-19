@@ -10,6 +10,8 @@ class OrganizationExporter extends BaseExporter
 {
     protected static ?string $model = Organization::class;
 
+    protected static string $fileName = 'organizations';
+
     /**
      * @return array<ExportColumn>
      */

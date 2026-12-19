@@ -1,9 +1,12 @@
 <?php
 
 use App\Enums\DatasetRecommendation;
-use App\Enums\DatasetResourceType;
 use App\Enums\DatasetUpdateFrequency;
 use App\Filament\Exports\DatasetExporter;
+use App\Filament\Exports\OfficialExporter;
+use App\Filament\Exports\OrganizationExporter;
+use App\Filament\Exports\OrganizationPositionExporter;
+use App\Filament\Exports\OrganizationUnitExporter;
 use App\Filament\Resources\Datasets\Pages\ManageDatasets;
 use App\Jobs\UploadDataset;
 use App\Models\Dataset;
@@ -62,17 +65,17 @@ it('exports dataset rows using the open data register schema', function (): void
     $dataset->resources()->createMany([
         [
             'external_id' => 'csv-resource',
-            'name' => DatasetResourceType::Deputies,
+            'name' => 'deputies.csv',
             'format' => 'CSV',
         ],
         [
             'external_id' => 'json-resource',
-            'name' => DatasetResourceType::Posts,
+            'name' => 'posts.csv',
             'format' => 'JSON',
         ],
         [
             'external_id' => 'csv-copy',
-            'name' => DatasetResourceType::Organizations,
+            'name' => 'organizations.csv',
             'format' => 'CSV',
         ],
     ]);
@@ -102,6 +105,34 @@ it('exports dataset rows using the open data register schema', function (): void
         'portal@example.gov.ua',
     ]);
 });
+
+it('selects organization export resources from the matching recommended dataset', function (
+    string $exporterClass,
+    string $resourceName,
+    DatasetRecommendation $recommendation,
+): void {
+    Dataset::factory()->create(['rec_code' => DatasetRecommendation::DatasetsRegister])
+        ->resources()
+        ->create([
+            'external_id' => 'resource-from-other-dataset',
+            'name' => $resourceName,
+        ]);
+
+    $dataset = Dataset::factory()->create(['rec_code' => $recommendation]);
+    $expectedResource = $dataset->resources()->create([
+        'external_id' => 'expected-resource',
+        'name' => $resourceName,
+    ]);
+
+    $export = new Export(['exporter' => $exporterClass]);
+
+    expect($export->getExporter([], [])->getDatasetResource($export)->is($expectedResource))->toBeTrue();
+})->with([
+    'organizations' => [OrganizationExporter::class, 'organizations.csv', DatasetRecommendation::OrganizationsDirectory],
+    'organization units' => [OrganizationUnitExporter::class, 'organizationalUnits.csv', DatasetRecommendation::OrganizationStructure],
+    'officials' => [OfficialExporter::class, 'posts.csv', DatasetRecommendation::OrganizationStructure],
+    'organization positions' => [OrganizationPositionExporter::class, 'orgStructure.csv', DatasetRecommendation::OrganizationStructure],
+]);
 
 it('exports metadata contact values without using the responsible official', function (): void {
     $publisher = Organization::factory()->create([
@@ -167,9 +198,13 @@ it('exports contact information from the related metadata when present', functio
 it('exports only the complete register schema as a CSV resource', function (): void {
     livewire(ManageDatasets::class)
         ->assertActionExists('export', fn (ExportAction $action): bool => $action->getExporter() === DatasetExporter::class
-            && $action->getFileName(new Export) === 'register'
+            && $action->getFileName(new Export) === null
             && $action->getFormats() === [ExportFormat::Csv])
         ->assertActionDoesNotExist('publishRegister');
+
+    $export = new Export(['exporter' => DatasetExporter::class]);
+
+    expect($export->getExporter([], [])->getFileName($export))->toBe('register');
 });
 
 it('uploads a completed dataset export when the option is selected', function (): void {
@@ -202,16 +237,17 @@ it('uploads a completed dataset export when the option is selected', function ()
     $first = Dataset::factory()->for($publisher, 'publisher')->create([
         'external_id' => 'first-id',
         'title' => 'Перший набір',
+        'rec_code' => DatasetRecommendation::DatasetsRegister,
     ]);
     $first->meta()->create(exporterMetadata(['contact_point_email' => 'updated@example.gov.ua']));
     $first->resources()->create([
         'external_id' => 'csv-resource',
-        'name' => DatasetResourceType::Deputies,
+        'name' => 'deputies.csv',
         'format' => 'CSV',
     ]);
     DatasetResource::factory()->for($first)->create([
         'external_id' => 'register-resource',
-        'name' => DatasetResourceType::Register,
+        'name' => 'register.csv',
         'format' => 'CSV',
     ]);
     $second = Dataset::factory()->for($publisher, 'publisher')->create([
@@ -228,7 +264,8 @@ it('uploads a completed dataset export when the option is selected', function ()
         ->assertNotified();
 
     $export = Export::query()->sole();
-    expect($export->user_id)->toBe($userId)
+    expect($export->file_name)->toBe('register')
+        ->and($export->user_id)->toBe($userId)
         ->and((bool) $export->upload_to_portal)->toBeTrue()
         ->and($export->total_rows)->toBe(2)
         ->and($export->processed_rows)->toBe(2)
@@ -283,7 +320,9 @@ it('notifies the export owner and fails the job when portal upload throws', func
     Storage::disk('local')->put($export->getFileDirectory().'/headers.csv', "uid\n");
 
     if ($resourceExists) {
-        DatasetResource::factory()->create(['name' => DatasetResourceType::Register, 'external_id' => 'register-resource']);
+        DatasetResource::factory()
+            ->for(Dataset::factory()->create(['rec_code' => DatasetRecommendation::DatasetsRegister]))
+            ->create(['name' => 'register.csv', 'external_id' => 'register-resource']);
     }
 
     (new UploadDataset($export))->handle(app(OpenDataPortal::class));
@@ -341,11 +380,23 @@ it('uploads the filtered export when portal upload is selected', function (): vo
         },
     ]);
     $publisher = Organization::factory()->create();
-    $included = Dataset::factory()->for($publisher, 'publisher')->create(['external_id' => 'included-id', 'title' => 'Included dataset']);
+    $included = Dataset::factory()->for($publisher, 'publisher')->create([
+        'external_id' => 'included-id',
+        'title' => 'Included dataset',
+        'rec_code' => DatasetRecommendation::DatasetsRegister,
+    ]);
     $included->meta()->create(exporterMetadata());
-    DatasetResource::factory()->for($included)->create(['name' => DatasetResourceType::Register, 'external_id' => 'register-resource']);
-    $excluded = Dataset::factory()->for($publisher, 'publisher')->create(['external_id' => 'excluded-id', 'title' => 'Other dataset']);
+    $excluded = Dataset::factory()->for($publisher, 'publisher')->create([
+        'external_id' => 'excluded-id',
+        'title' => 'Other dataset',
+        'rec_code' => DatasetRecommendation::LocalDeputies,
+    ]);
     $excluded->meta()->create(exporterMetadata());
+    $excluded->resources()->create([
+        'external_id' => 'other-register-resource',
+        'name' => 'register.csv',
+    ]);
+    DatasetResource::factory()->for($included)->create(['name' => 'register.csv', 'external_id' => 'register-resource']);
 
     livewire(ManageDatasets::class)
         ->searchTable('Included dataset')
@@ -356,7 +407,8 @@ it('uploads the filtered export when portal upload is selected', function (): vo
     $job = Queue::pushed(UploadDataset::class)->first();
     $job->handle(app(OpenDataPortal::class));
     Storage::disk('local')->assertMissing($job->export->getFileDirectory().'/register.csv');
-    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => collect($request->data())
+        ->contains(fn (array $part): bool => $part['name'] === 'id' && $part['contents'] === 'register-resource'));
 });
 
 it('uses the saved upload decision when the completion job is serialized', function (bool $uploadToPortal): void {
@@ -406,7 +458,9 @@ it('streams CSV chunks in order without creating a register file on retries', fu
             return Http::response(['success' => true, 'result' => ['id' => 'register-resource']]);
         },
     ]);
-    DatasetResource::factory()->create(['name' => DatasetResourceType::Register, 'external_id' => 'register-resource']);
+    DatasetResource::factory()
+        ->for(Dataset::factory()->create(['rec_code' => DatasetRecommendation::DatasetsRegister]))
+        ->create(['name' => 'register.csv', 'external_id' => 'register-resource']);
     $export = new Export([
         'file_disk' => 'local',
         'exporter' => DatasetExporter::class,

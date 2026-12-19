@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\DatasetResourceType;
 use App\Models\Dataset;
 use App\Models\DatasetResource;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,7 +21,7 @@ class DatasetResourceFactory extends Factory
         return [
             'dataset_id' => Dataset::factory(),
             'external_id' => fake()->uuid(),
-            'name' => DatasetResourceType::Register,
+            'name' => 'register.csv',
         ];
     }
 }

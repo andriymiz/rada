@@ -39,8 +39,7 @@ class DeputiesRelationManager extends RelationManager
                         ]),
                     ExportAction::make()
                         ->pluralModelLabel('депутатів')
-                        ->exporter(DeputyExporter::class)
-                        ->fileName('deputies'),
+                        ->exporter(DeputyExporter::class),
                 ]),
                 CreateAction::make()->schema(DeputyForm::components()),
             ])

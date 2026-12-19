@@ -10,6 +10,8 @@ class OfficialExporter extends BaseExporter
 {
     protected static ?string $model = Employee::class;
 
+    protected static string $fileName = 'posts';
+
     /**
      * @return array<ExportColumn>
      */
