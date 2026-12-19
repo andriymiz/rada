@@ -6,6 +6,7 @@ use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Panel;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Vite;
 
 class RadaPanelTheme
@@ -17,6 +18,10 @@ class RadaPanelTheme
             ->brandName('Рада')
             ->defaultThemeMode(ThemeMode::Light)
             ->darkMode(false)
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn () => view('filament.pwa-head'),
+            )
             ->colors([
                 'primary' => [
                     50 => '#f5f5f5',
