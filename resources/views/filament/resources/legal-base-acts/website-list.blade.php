@@ -9,7 +9,7 @@
         <h3>{{ $section['title'] }}</h3>
         <ul>
             @foreach ($section['acts'] as $act)
-                <li><a href="{{ $act->url }}" target="_blank" rel="noopener noreferrer">{{ $act->title }}</a></li>
+                <li><a href="{{ $act->url }}" target="_blank" rel="noopener noreferrer">{{ $act->website_title }}</a></li>
             @endforeach
         </ul>
     </section>

@@ -144,6 +144,7 @@ it('groups legal acts in order in the website modal', function (): void {
         'url' => 'https://example.com/community',
         'order' => 3,
         'group_id' => $communityDocumentsGroup->getKey(),
+        'type' => LegalBaseActType::Code->value,
     ]);
     LegalBaseAct::factory()->create([
         'title' => 'Не згрупований акт',
@@ -175,8 +176,9 @@ it('groups legal acts in order in the website modal', function (): void {
         ->toContain('<h3>Основні акти</h3>')
         ->toContain('<h3>Інші нормативно-правові акти</h3>')
         ->toContain('<a href="https://example.com/community"')
-        ->toContain('Документ громади')
+        ->toContain('>Документ громади</a>')
         ->toContain('<a href="https://example.com/first"')
+        ->toContain('>Закону України «Перший акт»</a>')
         ->toContain('Перший акт')
         ->toContain('<a href="https://example.com/second"')
         ->toContain('Другий акт')

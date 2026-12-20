@@ -6,6 +6,7 @@ use App\Enums\LegalBaseActStatus;
 use App\Enums\LegalBaseActType;
 use Database\Factories\LegalBaseActFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $text
  * @property int $order
  * @property int|null $group_id
+ * @property-read string $website_title
  * @property-read LegalBaseGroup|null $group
  */
 #[Fillable([
@@ -59,6 +61,14 @@ class LegalBaseAct extends Model
             'status' => LegalBaseActStatus::class,
             'type' => LegalBaseActType::class,
         ];
+    }
+
+    /** @return Attribute<string, never> */
+    protected function websiteTitle(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->type === LegalBaseActType::Law
+            ? "Закону України «{$this->title}»"
+            : $this->title);
     }
 
     /** @return BelongsTo<LegalBaseGroup, $this> */
