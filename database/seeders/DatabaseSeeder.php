@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call(OrganizationSeeder::class);
         $this->call(DatasetGroupSeeder::class);
         $this->call(DatasetSeeder::class);
+        $this->call(LegalBaseGroupSeeder::class);
         $this->call(ConvocationSeeder::class);
     }
 }

@@ -7,7 +7,9 @@ use App\Filament\Resources\LegalBaseActs\Pages\CreateLegalBaseAct;
 use App\Filament\Resources\LegalBaseActs\Pages\EditLegalBaseAct;
 use App\Filament\Resources\LegalBaseActs\Pages\ListLegalBaseActs;
 use App\Models\LegalBaseAct;
+use App\Models\LegalBaseGroup;
 use App\Models\User;
+use Database\Seeders\LegalBaseGroupSeeder;
 use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Facades\Filament;
@@ -26,6 +28,9 @@ it('lists, creates, and edits legal base acts', function (): void {
     $existingAct = LegalBaseAct::factory()->create([
         'title' => 'Законодавчий акт',
         'number' => '1000-IX',
+    ]);
+    $group = LegalBaseGroup::factory()->create([
+        'title' => 'Основні акти',
     ]);
 
     livewire(ListLegalBaseActs::class)
@@ -59,6 +64,7 @@ it('lists, creates, and edits legal base acts', function (): void {
         ->fillForm([
             'title' => 'Оновлений акт',
             'status' => LegalBaseActStatus::InForce->value,
+            'group_id' => $group->getKey(),
         ])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -67,7 +73,8 @@ it('lists, creates, and edits legal base acts', function (): void {
         ->and($createdAct->status)->toBe(LegalBaseActStatus::InForce)
         ->and($createdAct->type)->toBe(LegalBaseActType::Law)
         ->and($createdAct->date->toDateString())->toBe('1997-05-21')
-        ->and($createdAct->adopter_id)->toBe('20064120');
+        ->and($createdAct->adopter_id)->toBe('20064120')
+        ->and($createdAct->group_id)->toBe($group->getKey());
 });
 
 it('shows a linked act title with publisher, type, date, and number', function (): void {
@@ -84,6 +91,122 @@ it('shows a linked act title with publisher, type, date, and number', function (
         ->assertCanSeeTableRecords([$act])
         ->assertSee('Назва')
         ->assertSee('href="https://example.com/legal-act"', false);
+});
+
+it('groups legal base acts in the table by their assigned group', function (): void {
+    $group = LegalBaseGroup::factory()->create([
+        'title' => 'Основні акти',
+    ]);
+    $groupedAct = LegalBaseAct::factory()->create([
+        'group_id' => $group->getKey(),
+    ]);
+    $ungroupedAct = LegalBaseAct::factory()->create();
+
+    livewire(ListLegalBaseActs::class)
+        ->assertCanSeeTableRecords([$groupedAct, $ungroupedAct])
+        ->assertSee('Основні акти')
+        ->assertSee('Інші нормативно-правові акти');
+});
+
+it('groups legal acts in order in the website modal', function (): void {
+    $mainActsGroup = LegalBaseGroup::factory()->create([
+        'title' => 'Основні акти',
+        'order' => 2,
+    ]);
+    $communityDocumentsGroup = LegalBaseGroup::factory()->create([
+        'title' => 'Документи громади',
+        'order' => 1,
+    ]);
+
+    LegalBaseAct::factory()->create([
+        'title' => 'Другий акт',
+        'number' => '2',
+        'date' => '2021-02-03',
+        'adopter_name' => 'Орган другий',
+        'url' => 'https://example.com/second',
+        'order' => 2,
+        'group_id' => $mainActsGroup->getKey(),
+    ]);
+    LegalBaseAct::factory()->create([
+        'title' => 'Перший акт',
+        'number' => '1',
+        'date' => '2020-01-02',
+        'adopter_name' => 'Орган перший',
+        'url' => 'https://example.com/first',
+        'order' => 1,
+        'group_id' => $mainActsGroup->getKey(),
+    ]);
+    LegalBaseAct::factory()->create([
+        'title' => 'Документ громади',
+        'number' => '3',
+        'date' => '2022-04-05',
+        'adopter_name' => 'Міська рада',
+        'url' => 'https://example.com/community',
+        'order' => 3,
+        'group_id' => $communityDocumentsGroup->getKey(),
+    ]);
+    LegalBaseAct::factory()->create([
+        'title' => 'Не згрупований акт',
+        'number' => '4',
+        'date' => '2023-06-07',
+        'adopter_name' => 'Міська рада',
+        'url' => 'https://example.com/ungrouped',
+        'order' => 4,
+    ]);
+
+    $component = livewire(ListLegalBaseActs::class);
+    $component
+        ->assertActionExists('website')
+        ->mountAction('website')
+        ->assertActionMounted('website');
+
+    $schema = $component->instance()->getSchema('mountedActionSchema0');
+    $html = $schema->toHtml();
+
+    expect($html)
+        ->toContain('fi-prose')
+        ->toContain('fi-sr-only')
+        ->toContain('Міська рада у своїй діяльності керується Конституцією України')
+        ->toContain('href="https://zakon.rada.gov.ua/laws/show/254%D0%BA/96-%D0%B2%D1%80#Text"')
+        ->toContain('href="https://zakon.rada.gov.ua/laws/show/280/97-%D0%B2%D1%80#Text"')
+        ->toContain('<ul>')
+        ->not->toContain('<ol>')
+        ->toContain('<h3>Документи громади</h3>')
+        ->toContain('<h3>Основні акти</h3>')
+        ->toContain('<h3>Інші нормативно-правові акти</h3>')
+        ->toContain('<a href="https://example.com/community"')
+        ->toContain('Документ громади')
+        ->toContain('<a href="https://example.com/first"')
+        ->toContain('Перший акт')
+        ->toContain('<a href="https://example.com/second"')
+        ->toContain('Другий акт')
+        ->toContain('<a href="https://example.com/ungrouped"')
+        ->toContain('Не згрупований акт');
+
+    expect($html)
+        ->not->toContain('Орган перший')
+        ->not->toContain('Орган другий')
+        ->not->toContain('від 02.01.2020')
+        ->not->toContain('№ 1');
+
+    expect(strpos($html, '<h3>Документи громади</h3>'))
+        ->toBeLessThan(strpos($html, '<h3>Основні акти</h3>'))
+        ->and(strpos($html, 'Перший акт'))
+        ->toBeLessThan(strpos($html, 'Другий акт'));
+});
+
+it('seeds the initial legal base groups without overwriting their order', function (): void {
+    $this->seed(LegalBaseGroupSeeder::class);
+
+    $mainActsGroup = LegalBaseGroup::query()
+        ->where('title', 'Основні документи')
+        ->firstOrFail();
+    $mainActsGroup->update(['order' => 5]);
+
+    $this->seed(LegalBaseGroupSeeder::class);
+
+    expect(LegalBaseGroup::query()->count())->toBe(8)
+        ->and($mainActsGroup->refresh()->order)->toBe(5);
 });
 
 it('displays legal act status labels as colored badges', function (): void {

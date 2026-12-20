@@ -6,7 +6,9 @@ use App\Filament\Resources\LegalBaseActs\LegalBaseActResource;
 use App\Models\LegalBaseAct;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class LegalBaseActsTable
 {
@@ -53,11 +55,21 @@ class LegalBaseActsTable
                     ->searchable()
                     ->toggleable(),
             ])
+            ->defaultGroup(
+                Group::make('group_id')
+                    ->label('Група')
+                    ->titlePrefixedWithLabel(false)
+                    ->getTitleFromRecordUsing(fn (LegalBaseAct $record): string => $record->group_id === null
+                        ? 'Інші нормативно-правові акти'
+                        : $record->group->title)
+                    ->collapsible(),
+            )
             ->recordActions([
                 LegalBaseActResource::portalLinkAction()->iconButton(),
                 EditAction::make(),
             ])
             ->defaultSort('order')
-            ->reorderable('order');
+            ->reorderable('order')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('group'));
     }
 }

@@ -8,6 +8,7 @@ use Database\Factories\LegalBaseActFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string $url
  * @property string|null $text
  * @property int $order
+ * @property int|null $group_id
+ * @property-read LegalBaseGroup|null $group
  */
 #[Fillable([
     'title',
@@ -35,6 +38,7 @@ use Illuminate\Support\Carbon;
     'url',
     'text',
     'order',
+    'group_id',
 ])]
 class LegalBaseAct extends Model
 {
@@ -55,5 +59,11 @@ class LegalBaseAct extends Model
             'status' => LegalBaseActStatus::class,
             'type' => LegalBaseActType::class,
         ];
+    }
+
+    /** @return BelongsTo<LegalBaseGroup, $this> */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(LegalBaseGroup::class, 'group_id');
     }
 }

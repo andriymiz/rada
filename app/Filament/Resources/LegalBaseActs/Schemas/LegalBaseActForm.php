@@ -8,6 +8,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Schemas\Schema;
 
 class LegalBaseActForm
@@ -57,6 +58,11 @@ class LegalBaseActForm
                     ->rule('url:http,https')
                     ->maxLength(255)
                     ->columnSpanFull(),
+                Select::make('group_id')
+                    ->label('Група')
+                    ->relationship('group', 'title', fn (Builder $query) => $query->orderBy('order'))
+                    ->preload()
+                    ->nullable(),
                 Textarea::make('text')
                     ->label('Текст акта')
                     ->columnSpanFull(),
