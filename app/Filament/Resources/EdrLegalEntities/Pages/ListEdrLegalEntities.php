@@ -2,10 +2,13 @@
 
 namespace App\Filament\Resources\EdrLegalEntities\Pages;
 
+use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Resources\EdrLegalEntities\EdrLegalEntityResource;
+use App\Jobs\PrepareEdrFileForImport;
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
 
@@ -20,6 +23,24 @@ class ListEdrLegalEntities extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            FunctionsActionGroup::make([
+                Action::make('import')
+                    ->label('Імпорт')
+                    ->icon(Heroicon::ArrowUpTray)
+                    ->modalHeading('Імпорт юридичних осіб з ЄДР')
+                    ->modalDescription('Імпорт юридичних осіб відбуватиметься у фоновому режимі й може зайняти деякий час.')
+                    ->modalSubmitActionLabel('Почати імпорт')
+                    ->modalCancelActionLabel('Скасувати')
+                    ->requiresConfirmation()
+                    ->action(function (): void {
+                        PrepareEdrFileForImport::dispatch();
+
+                        Notification::make()
+                            ->title('Імпорт розпочато')
+                            ->success()
+                            ->send();
+                    }),
+            ]),
             HelpActionGroup::make([
                 Action::make('openRegistryResource')
                     ->label('Ресурс набору в ЄДР')

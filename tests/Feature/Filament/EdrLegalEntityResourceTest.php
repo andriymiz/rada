@@ -1,9 +1,11 @@
 <?php
 
 use App\Filament\Resources\EdrLegalEntities\Pages\ListEdrLegalEntities;
+use App\Jobs\PrepareEdrFileForImport;
 use App\Models\EdrLegalEntity;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Queue;
 
 use function Pest\Livewire\livewire;
 
@@ -34,7 +36,7 @@ it('lists legal entities with read-only details and a registry link', function (
         ->assertActionExists('help.openRegistryResource')
         ->assertActionHasUrl(
             'help.openRegistryResource',
-            'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c5',
+            'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6',
         )
         ->assertTableActionExists('view', record: $entity)
         ->assertTableActionDoesNotExist('edit', record: $entity)
@@ -95,4 +97,27 @@ it('does not expose the registry catalog to non-administrators', function (): vo
 
     livewire(ListEdrLegalEntities::class)
         ->assertForbidden();
+});
+
+it('requires confirmation before dispatching the archive import', function (): void {
+    Queue::fake([PrepareEdrFileForImport::class]);
+
+    livewire(ListEdrLegalEntities::class)
+        ->mountAction('import')
+        ->assertMountedActionModalSee([
+            'Імпорт юридичних осіб з ЄДР',
+        ]);
+
+    Queue::assertNothingPushed();
+});
+
+it('dispatches the archive import after confirmation', function (): void {
+    Queue::fake([PrepareEdrFileForImport::class]);
+
+    livewire(ListEdrLegalEntities::class)
+        ->mountAction('import')
+        ->callMountedAction()
+        ->assertNotified();
+
+    Queue::assertPushed(PrepareEdrFileForImport::class);
 });
