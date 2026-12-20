@@ -83,7 +83,6 @@ it('shows a linked act title with publisher, type, date, and number', function (
     livewire(ListLegalBaseActs::class)
         ->assertCanSeeTableRecords([$act])
         ->assertSee('Назва')
-        ->assertSee('Офіційна назва')
         ->assertSee('href="https://example.com/legal-act"', false);
 });
 

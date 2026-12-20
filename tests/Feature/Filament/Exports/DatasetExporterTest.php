@@ -276,10 +276,13 @@ it('uploads a completed dataset export when the option is selected', function ()
     unserialize(serialize($job))->handle(app(OpenDataPortal::class));
 
     $notification = $export->user->notifications()
-        ->where('data->title', 'Набір даних успішно завантажено на портал')
+        ->where('data->title', 'Ресурс успішно завантажено')
         ->sole();
     expect($notification->data['format'])->toBe('filament')
-        ->and($notification->data['status'])->toBe('success');
+        ->and($notification->data['status'])->toBe('success')
+        ->and($notification->data['actions'][0]['label'])->toBe('Переглянути на порталі')
+        ->and($notification->data['actions'][0]['url'])->toBe('https://data.gov.ua/dataset/first-id/resource/register-resource')
+        ->and($notification->data['actions'][0]['shouldOpenUrlInNewTab'])->toBeTrue();
 
     $contents = implode('', iterator_to_array(app(CsvExportContentGenerator::class)($export)));
     Storage::disk('local')->assertMissing($export->getFileDirectory().'/register.csv');

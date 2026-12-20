@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Filament\Exports\BaseExporter;
 use App\Services\OpenDataPortal;
+use Filament\Actions\Action;
 use Filament\Actions\Exports\ContentGenerators\CsvExportContentGenerator;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Notifications\Notification;
@@ -34,10 +35,16 @@ class UploadDataset implements ShouldQueue
             $exporter = $this->export->getExporter([], []);
             $resource = $exporter->getDatasetResource($this->export);
             $portal->uploadResource($stream, $resource);
+            $url = $portal->getResourcePageUrl($resource->dataset->external_id, $resource->external_id);
 
             Notification::make()
-                ->title('Набір даних успішно завантажено на портал')
+                ->title('Ресурс успішно завантажено')
                 ->success()
+                ->actions([
+                    Action::make('viewPortalResource')
+                        ->label('Переглянути на порталі')
+                        ->url($url, true),
+                ])
                 ->sendToDatabase($this->export->user);
 
             Log::info('Dataset register uploaded to open data portal', [
