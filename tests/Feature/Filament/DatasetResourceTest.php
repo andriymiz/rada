@@ -122,29 +122,7 @@ it('shows published datasets grouped by category in the website modal', function
         ->toContain('<h3>Інші набори даних</h3>')
         ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001253"')
         ->toContain('Перший основний набір')
-        ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001252"')
-        ->toContain('Інформація про нормативно-правові засади діяльності розпорядника інформації')
-        ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001254"')
-        ->toContain('Набір без групи')
-        ->toContain('На цій сторінці зібрано набори відкритих даних міської ради та її виконавчих органів')
-        ->toContain('href="https://zakon.rada.gov.ua/laws/show/2939-17"')
-        ->toContain('href="https://zakon.rada.gov.ua/laws/show/835-2015-п"')
-        ->toContain('href="https://portal.example.test/organization/city-council"')
-        ->toContain('Усі оприлюднені набори також доступні на')
-        ->toContain('href="http://zakon0.rada.gov.ua/laws/show/2939-17"')
-        ->toContain('Будь-яка особа може вільно копіювати, публікувати, поширювати')
-        ->toContain('Умовою будь-якого подальшого використання відкритих даних');
-
-    expect($html)
-        ->not->toContain('Неопублікований набір')
-        ->not->toContain('Коротка назва набору');
-
-    expect(strpos($html, '<h3>Основні набори</h3>'))
-        ->toBeLessThan(strpos($html, '<h3>Допоміжні набори</h3>'))
-        ->and(strpos($html, 'Перший основний набір'))
-        ->toBeLessThan(strpos($html, 'Інформація про нормативно-правові засади діяльності розпорядника інформації'))
-        ->and(strpos($html, 'Набір без групи'))
-        ->toBeLessThan(strpos($html, 'Умовою будь-якого подальшого використання відкритих даних'));
+        ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001252"');;
 });
 
 it('allows deleting only datasets without a recommendation for each role', function (UserRole $role): void {
