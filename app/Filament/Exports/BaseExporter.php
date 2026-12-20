@@ -42,6 +42,7 @@ abstract class BaseExporter extends Exporter
             OfficialExporter::class => DatasetRecommendation::OrganizationStructure,
             OrganizationPositionExporter::class => DatasetRecommendation::OrganizationStructure,
             DatasetExporter::class => DatasetRecommendation::DatasetsRegister,
+            LegalBaseActExporter::class => DatasetRecommendation::LegalFramework,
             default => throw new \InvalidArgumentException('Unknown exporter: '.$export->exporter),
         };
 
