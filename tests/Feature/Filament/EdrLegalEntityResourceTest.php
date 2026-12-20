@@ -1,0 +1,98 @@
+<?php
+
+use App\Filament\Resources\EdrLegalEntities\Pages\ListEdrLegalEntities;
+use App\Models\EdrLegalEntity;
+use App\Models\User;
+use Filament\Facades\Filament;
+
+use function Pest\Livewire\livewire;
+
+beforeEach(function (): void {
+    Filament::setCurrentPanel('rada');
+    $this->actingAs(User::factory()->admin()->create());
+});
+
+it('lists legal entities with read-only details and a registry link', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'id' => '77933',
+        'edrpou' => '32983105',
+        'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
+        'short_name' => 'ТОВ «Приклад»',
+        'opf' => 'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
+        'status' => 'зареєстровано',
+        'registration' => '17.09.2025; 17.09.2025; 1010261020000002193',
+        'purpose' => 'Мета діяльності',
+        'founders' => ['Засновник один', 'Засновник два'],
+        'signers' => ['Керівник'],
+        'managing_paper' => 'Установчий документ',
+    ]);
+
+    livewire(ListEdrLegalEntities::class)
+        ->assertOk()
+        ->assertCanSeeTableRecords([$entity])
+        ->assertActionDoesNotExist('create')
+        ->assertActionExists('help.openRegistryResource')
+        ->assertActionHasUrl(
+            'help.openRegistryResource',
+            'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c5',
+        )
+        ->assertTableActionExists('view', record: $entity)
+        ->assertTableActionDoesNotExist('edit', record: $entity)
+        ->assertTableActionDoesNotExist('delete', record: $entity)
+        ->assertTableColumnStateSet('edrpou', '32983105', $entity)
+        ->assertTableColumnStateSet('name', 'Товариство з обмеженою відповідальністю «Приклад»', $entity)
+        ->mountTableAction('view', $entity)
+        ->assertMountedActionModalSee([
+            '77933',
+            '32983105',
+            'Товариство з обмеженою відповідальністю «Приклад»',
+            'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
+            'Засновник один',
+            'Засновник два',
+            'Керівник',
+        ]);
+
+    expect($entity->refresh()->founders)->toBe(['Засновник один', 'Засновник два'])
+        ->and($entity->signers)->toBe(['Керівник'])
+        ->and($entity->getKey())->toBeInt()
+        ->and($entity->id)->toBe(77933);
+});
+
+it('searches legal entities by code and name prefix', function (): void {
+    $codeMatch = EdrLegalEntity::query()->create([
+        'id' => '1001',
+        'edrpou' => '12345678',
+        'name' => 'Північна громада',
+        'opf' => 'ГРОМАДА',
+        'status' => 'зареєстровано',
+    ]);
+    $nameMatch = EdrLegalEntity::query()->create([
+        'id' => '1002',
+        'edrpou' => '87654321',
+        'name' => 'Південна громада',
+        'opf' => 'ГРОМАДА',
+        'status' => 'зареєстровано',
+    ]);
+    $otherEntity = EdrLegalEntity::query()->create([
+        'id' => '1003',
+        'edrpou' => '11223344',
+        'name' => 'Західна громада',
+        'opf' => 'ГРОМАДА',
+        'status' => 'зареєстровано',
+    ]);
+
+    livewire(ListEdrLegalEntities::class)
+        ->searchTable('1234')
+        ->assertCanSeeTableRecords([$codeMatch])
+        ->assertCanNotSeeTableRecords([$nameMatch, $otherEntity])
+        ->searchTable('Північна')
+        ->assertCanSeeTableRecords([$codeMatch])
+        ->assertCanNotSeeTableRecords([$nameMatch, $otherEntity]);
+});
+
+it('does not expose the registry catalog to non-administrators', function (): void {
+    $this->actingAs(User::factory()->create());
+
+    livewire(ListEdrLegalEntities::class)
+        ->assertForbidden();
+});

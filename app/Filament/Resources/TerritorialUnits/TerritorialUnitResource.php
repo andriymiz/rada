@@ -17,7 +17,7 @@ class TerritorialUnitResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Налаштування';
+    protected static string|UnitEnum|null $navigationGroup = 'Довідники';
 
     protected static ?string $modelLabel = 'територіальна одиниця';
 

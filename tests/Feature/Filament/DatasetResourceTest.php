@@ -122,7 +122,7 @@ it('shows published datasets grouped by category in the website modal', function
         ->toContain('<h3>Інші набори даних</h3>')
         ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001253"')
         ->toContain('Перший основний набір')
-        ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001252"');;
+        ->toContain('<a href="https://portal.example.test/dataset/c65f219b-4f4e-4e51-8dc6-7a1df3001252"');
 });
 
 it('allows deleting only datasets without a recommendation for each role', function (UserRole $role): void {
