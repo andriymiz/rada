@@ -92,6 +92,7 @@ class ImportEdrLegalEntities implements ShouldQueue
             'processed_rows' => $processedRows,
             'completed_at' => now(),
         ]);
+        EdrLegalEntity::clearCachedTotalCount();
 
         Log::info('EDR UO XML import completed', [
             'import_id' => $this->import->id,
@@ -109,6 +110,7 @@ class ImportEdrLegalEntities implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
+        EdrLegalEntity::clearCachedTotalCount();
         $this->import->update(['completed_at' => now()]);
 
         Log::error('EDR UO XML import failed', [

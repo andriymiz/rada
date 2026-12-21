@@ -5,6 +5,9 @@ use App\Jobs\PrepareEdrFileForImport;
 use App\Models\EdrLegalEntity;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Livewire\livewire;
@@ -58,6 +61,41 @@ it('lists legal entities with read-only details and a registry link', function (
         ->and($entity->signers)->toBe(['Керівник'])
         ->and($entity->getKey())->toBeInt()
         ->and($entity->id)->toBe(77933);
+});
+
+it('shows the cached total without repeating the table count for pagination', function (): void {
+    EdrLegalEntity::query()->create([
+        'edrpou' => '32983105',
+        'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
+        'opf' => 'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
+        'status' => 'зареєстровано',
+    ]);
+
+    Cache::forget(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY);
+
+    $countQueries = [];
+
+    DB::listen(static function (QueryExecuted $query) use (&$countQueries): void {
+        $sql = strtolower($query->sql);
+
+        if (str_contains($sql, 'count(') && str_contains($sql, 'edr_legal_entities')) {
+            $countQueries[] = $sql;
+        }
+    });
+
+    livewire(ListEdrLegalEntities::class)
+        ->assertOk()
+        ->assertSee('Усього юридичних осіб: 1');
+
+    expect(count($countQueries))->toBe(1);
+
+    $countQueries = [];
+
+    livewire(ListEdrLegalEntities::class)
+        ->assertOk()
+        ->assertSee('Усього юридичних осіб: 1');
+
+    expect($countQueries)->toBe([]);
 });
 
 it('searches legal entities by code and name prefix', function (): void {

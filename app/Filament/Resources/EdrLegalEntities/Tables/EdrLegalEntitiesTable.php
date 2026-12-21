@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\EdrLegalEntities\Tables;
 
-use App\Models\EdrLegalEntity;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,12 +38,18 @@ class EdrLegalEntitiesTable
             ->filters([
                 SelectFilter::make('status')
                     ->label('Статус')
-                    ->options(fn (): array => EdrLegalEntity::query()
-                        ->distinct()
-                        ->orderBy('status')
-                        ->pluck('status', 'status')
-                        ->all()),
+                    ->options([
+                        'архівний',
+                        'в стані припинення',
+                        'зареєстровано',
+                        'зареєстровано, свідоцтво про державну реєстрацію недійсне',
+                        'порушено справу про банкрутство',
+                        'порушено справу про банкрутство (санація)',
+                        'припинено',
+                        'скасовано',
+                    ]),
             ])
+            ->paginationMode(PaginationMode::Simple)
             ->searchable(true)
             ->recordActions([
                 ViewAction::make(),

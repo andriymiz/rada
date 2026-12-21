@@ -7,6 +7,7 @@ use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Resources\EdrLegalEntities\EdrLegalEntityResource;
 use App\Jobs\PrepareEdrFileForImport;
+use App\Models\EdrLegalEntity;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -21,9 +22,21 @@ class ListEdrLegalEntities extends ListRecords
 
     public const EDR_RESOURCE_URL = 'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6';
 
+    public function getSubheading(): ?string
+    {
+        return 'Усього юридичних осіб: '.number_format(EdrLegalEntity::cachedTotalCount(), thousands_separator: ' ');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            HelpActionGroup::make([
+                Action::make('openRegistryResource')
+                    ->label('Ресурс набору в ЄДР')
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->url(self::EDR_RESOURCE_URL)
+                    ->openUrlInNewTab(),
+            ]),
             FunctionsActionGroup::make([
                 Action::make('import')
                     ->label('Імпорт')
@@ -41,13 +54,6 @@ class ListEdrLegalEntities extends ListRecords
                             ->success()
                             ->send();
                     }),
-            ]),
-            HelpActionGroup::make([
-                Action::make('openRegistryResource')
-                    ->label('Ресурс набору в ЄДР')
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->url(self::EDR_RESOURCE_URL)
-                    ->openUrlInNewTab(),
             ]),
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -33,6 +34,22 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class EdrLegalEntity extends Model
 {
+    public const TOTAL_COUNT_CACHE_KEY = 'edr_legal_entities.total_count';
+
+    public static function cachedTotalCount(): int
+    {
+        return Cache::remember(
+            self::TOTAL_COUNT_CACHE_KEY,
+            now()->addDay(),
+            fn (): int => static::query()->count(),
+        );
+    }
+
+    public static function clearCachedTotalCount(): void
+    {
+        Cache::forget(self::TOTAL_COUNT_CACHE_KEY);
+    }
+
     protected function casts(): array
     {
         return [

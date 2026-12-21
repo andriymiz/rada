@@ -5,6 +5,7 @@ use App\Jobs\ImportEdrLegalEntities;
 use App\Models\EdrLegalEntity;
 use App\Models\User;
 use Filament\Actions\Imports\Models\Import as FilamentImport;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
@@ -60,6 +61,7 @@ XML;
     }
 
     Storage::disk('local')->put('edr/UO.xml', $encodedXml);
+    Cache::put(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
     Log::spy();
 
     (new ImportEdrLegalEntities($import))->handle();
@@ -77,6 +79,7 @@ XML;
         ->and($import->processed_rows)->toBe(2)
         ->and($import->successful_rows)->toBe(1)
         ->and($import->completed_at)->not->toBeNull();
+    expect(Cache::get(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY))->toBeNull();
 
     $notification = $user->notifications()->firstOrFail();
     expect($notification->data['title'])->toBe('Імпорт юридичних осіб завершено')
@@ -119,4 +122,21 @@ it('upserts records in batches and stores final import counts', function (): voi
         ->and($import->fresh()->total_rows)->toBe(501)
         ->and($import->fresh()->processed_rows)->toBe(501)
         ->and($import->fresh()->successful_rows)->toBe(501);
+});
+
+it('clears the cached legal entity total when an import fails', function (): void {
+    $user = User::factory()->create();
+    $import = FilamentImport::query()->create([
+        'user_id' => $user->id,
+        'file_name' => 'UO.xml',
+        'file_path' => 'edr/UO.xml',
+        'importer' => EdrLegalEntityImporter::class,
+        'total_rows' => 0,
+    ]);
+
+    Cache::put(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
+
+    (new ImportEdrLegalEntities($import))->failed(new RuntimeException('Import failed.'));
+
+    expect(Cache::get(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY))->toBeNull();
 });
