@@ -24,7 +24,7 @@ class PrepareEdrFileForImport implements ShouldBeUnique, ShouldQueue
 
     public int $timeout = 3600;
 
-    private const ARCHIVE_URL = 'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6/download/uo.zip';
+    public const ARCHIVE_URL = 'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6/download/uo.zip';
 
     private const ARCHIVE_PATH = 'edr/uo.zip';
 

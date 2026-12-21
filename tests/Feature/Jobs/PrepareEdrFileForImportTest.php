@@ -22,7 +22,7 @@ it('downloads the archive to private storage and extracts UO.xml', function (): 
     Queue::fake([ImportEdrLegalEntities::class]);
     Http::preventStrayRequests();
 
-    $url = 'http://test1.andriyweb.dev/uo.zip';
+    $url = PrepareEdrFileForImport::ARCHIVE_URL;
 
     $fixturePath = tempnam(sys_get_temp_dir(), 'edr-uo-');
     if ($fixturePath === false) {
@@ -87,7 +87,7 @@ it('rejects an invalid ZIP without creating an extracted XML file', function ():
     $user = User::factory()->create();
     Http::preventStrayRequests();
 
-    $url = 'http://test1.andriyweb.dev/uo.zip';
+    $url = PrepareEdrFileForImport::ARCHIVE_URL;
     Http::fake([
         $url => Http::response('not a ZIP archive'),
     ]);
