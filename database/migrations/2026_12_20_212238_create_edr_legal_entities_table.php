@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('edr_legal_entities', function (Blueprint $table): void {
             $table->id();
-            $table->string('name');
-            $table->string('short_name')->nullable();
+            $table->string('name', 510);
+            $table->string('short_name', 510)->nullable();
             $table->string('edrpou', 8)->index();
             $table->string('opf');
             $table->string('status');
@@ -19,7 +19,7 @@ return new class extends Migration
             $table->text('purpose')->nullable();
             $table->json('founders')->nullable();
             $table->json('signers')->nullable();
-            $table->string('managing_paper')->nullable();
+            $table->text('managing_paper')->nullable();
             $table->timestamps();
         });
     }

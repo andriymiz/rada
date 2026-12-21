@@ -8,6 +8,7 @@ use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Resources\EdrLegalEntities\EdrLegalEntityResource;
 use App\Jobs\PrepareEdrFileForImport;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
@@ -33,7 +34,7 @@ class ListEdrLegalEntities extends ListRecords
                     ->modalCancelActionLabel('Скасувати')
                     ->requiresConfirmation()
                     ->action(function (): void {
-                        PrepareEdrFileForImport::dispatch();
+                        PrepareEdrFileForImport::dispatch(Filament::auth()->user());
 
                         Notification::make()
                             ->title('Імпорт розпочато')

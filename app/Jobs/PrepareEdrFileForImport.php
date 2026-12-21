@@ -2,6 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Filament\Imports\EdrLegalEntityImporter;
+use App\Models\User;
+use Filament\Actions\Imports\Models\Import;
+use Filament\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -11,7 +16,7 @@ use RuntimeException;
 use Throwable;
 use ZipArchive;
 
-class PrepareEdrFileForImport implements ShouldQueue
+class PrepareEdrFileForImport implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -23,30 +28,33 @@ class PrepareEdrFileForImport implements ShouldQueue
 
     private const ARCHIVE_PATH = 'edr/uo.zip';
 
-    private const PARTIAL_ARCHIVE_PATH = 'edr/uo.zip.part';
-
     private const XML_PATH = 'edr/UO.xml';
+
+    public function __construct(public User $user) {}
+
+    public function uniqueId(): string
+    {
+        return 'edr-uo-file-preparation';
+    }
 
     public function handle(): void
     {
         $disk = Storage::disk('local');
         $disk->makeDirectory('edr');
-
-        $partialArchivePath = $disk->path(self::PARTIAL_ARCHIVE_PATH);
+        $disk->delete(self::ARCHIVE_PATH);
 
         Log::info('EDR UO archive download started', [
             'url' => self::ARCHIVE_URL,
+            'user_id' => $this->user->id,
         ]);
 
         Http::connectTimeout(30)
             ->timeout(2700)
-            ->sink($partialArchivePath)
+            ->sink($disk->path(self::ARCHIVE_PATH))
             ->get(self::ARCHIVE_URL)
             ->throw();
 
-        $disk->move(self::PARTIAL_ARCHIVE_PATH, self::ARCHIVE_PATH);
-
-        Log::info('EDR UO archive download completed', [
+        Log::info('EDR UO archive download completed & extraction started', [
             'archive_path' => self::ARCHIVE_PATH,
             'size_bytes' => $disk->size(self::ARCHIVE_PATH),
         ]);
@@ -58,18 +66,37 @@ class PrepareEdrFileForImport implements ShouldQueue
             'xml_path' => self::XML_PATH,
             'size_bytes' => $disk->size(self::XML_PATH),
         ]);
+
+        $import = Import::query()->create([
+            'user_id' => $this->user->id,
+            'file_name' => 'UO.xml',
+            'file_path' => self::XML_PATH,
+            'importer' => EdrLegalEntityImporter::class,
+            'total_rows' => 0,
+        ]);
+
+        ImportEdrLegalEntities::dispatch($import);
+
+        Log::info('EDR UO XML import job dispatched', [
+            'import_id' => $import->id,
+        ]);
     }
 
     public function failed(?Throwable $exception): void
     {
         $disk = Storage::disk('local');
-        $disk->delete(self::PARTIAL_ARCHIVE_PATH);
+        $disk->delete(self::ARCHIVE_PATH);
         $disk->delete(self::XML_PATH);
 
         Log::error('EDR UO archive preparation failed', [
             'archive_path' => self::ARCHIVE_PATH,
             'exception' => $exception,
         ]);
+
+        Notification::make()
+            ->title('Не вдалося підготувати файл ЄДР до імпорту')
+            ->danger()
+            ->sendToDatabase($this->user);
     }
 
     private function extractXml(string $archivePath): string

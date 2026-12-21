@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\EdrLegalEntities\Tables;
 
+use App\Models\EdrLegalEntity;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -33,6 +35,16 @@ class EdrLegalEntitiesTable
                     ->label('Статус')
                     ->badge(),
             ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->label('Статус')
+                    ->options(fn (): array => EdrLegalEntity::query()
+                        ->distinct()
+                        ->orderBy('status')
+                        ->pluck('status', 'status')
+                        ->all()),
+            ])
+            ->searchable(true)
             ->recordActions([
                 ViewAction::make(),
             ]);

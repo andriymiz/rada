@@ -92,6 +92,28 @@ it('searches legal entities by code and name prefix', function (): void {
         ->assertCanNotSeeTableRecords([$nameMatch, $otherEntity]);
 });
 
+it('filters legal entities by status', function (): void {
+    $registeredEntity = EdrLegalEntity::query()->create([
+        'id' => 1004,
+        'edrpou' => '22334455',
+        'name' => 'Зареєстрована організація',
+        'opf' => 'ГРОМАДА',
+        'status' => 'зареєстровано',
+    ]);
+    $terminatedEntity = EdrLegalEntity::query()->create([
+        'id' => 1005,
+        'edrpou' => '55443322',
+        'name' => 'Припинена організація',
+        'opf' => 'ГРОМАДА',
+        'status' => 'припинено',
+    ]);
+
+    livewire(ListEdrLegalEntities::class)
+        ->filterTable('status', 'зареєстровано')
+        ->assertCanSeeTableRecords([$registeredEntity])
+        ->assertCanNotSeeTableRecords([$terminatedEntity]);
+});
+
 it('does not expose the registry catalog to non-administrators', function (): void {
     $this->actingAs(User::factory()->create());
 
@@ -109,6 +131,7 @@ it('requires confirmation before dispatching the archive import', function (): v
         ]);
 
     Queue::assertNothingPushed();
+    $this->assertDatabaseCount('imports', 0);
 });
 
 it('dispatches the archive import after confirmation', function (): void {
@@ -119,5 +142,10 @@ it('dispatches the archive import after confirmation', function (): void {
         ->callMountedAction()
         ->assertNotified();
 
-    Queue::assertPushed(PrepareEdrFileForImport::class);
+    $this->assertDatabaseCount('imports', 0);
+
+    Queue::assertPushed(
+        PrepareEdrFileForImport::class,
+        fn (PrepareEdrFileForImport $job): bool => $job->user->is(auth()->user()),
+    );
 });
