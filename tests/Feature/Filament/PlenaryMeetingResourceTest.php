@@ -113,7 +113,7 @@ it('creates a new council session from the session dropdown', function () {
         ->callFormComponentAction('council_session_id', 'createOption', [
             'name' => '101 сесія',
             'convocation_id' => $convocation->id,
-        ])
+        ], formName: 'mountedActionSchema0')
         ->assertHasNoFormErrors();
 
     $session = CouncilSession::query()->where('name', '101 сесія')->firstOrFail();

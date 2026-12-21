@@ -36,9 +36,9 @@ it('lists legal entities with read-only details and a registry link', function (
         ->assertOk()
         ->assertCanSeeTableRecords([$entity])
         ->assertActionDoesNotExist('create')
-        ->assertActionExists('help.openRegistryResource')
+        ->assertActionExists('openRegistryResource')
         ->assertActionHasUrl(
-            'help.openRegistryResource',
+            'openRegistryResource',
             'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6',
         )
         ->assertTableActionExists('view', record: $entity)
