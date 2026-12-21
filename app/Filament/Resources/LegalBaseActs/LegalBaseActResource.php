@@ -21,11 +21,11 @@ class LegalBaseActResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Законодавча база';
+    protected static ?string $navigationLabel = 'Правова база';
 
     protected static ?string $modelLabel = 'нормативно-правовий акт';
 
-    protected static ?string $pluralModelLabel = 'Законодавча база';
+    protected static ?string $pluralModelLabel = 'Правова база';
 
     protected static ?string $recordTitleAttribute = 'title';
 

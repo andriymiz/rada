@@ -30,10 +30,8 @@ class EdrLegalEntitiesTable
                     ->copyable(),
                 TextColumn::make('name')
                     ->label('Назва')
+                    ->description(fn ($record) => $record->opf)
                     ->sortable()
-                    ->wrap(),
-                TextColumn::make('opf')
-                    ->label('Тип')
                     ->wrap(),
                 TextColumn::make('status')
                     ->label('Статус')

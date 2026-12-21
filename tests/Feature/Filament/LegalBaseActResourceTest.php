@@ -35,7 +35,7 @@ it('lists, creates, and edits legal base acts', function (): void {
 
     livewire(ListLegalBaseActs::class)
         ->assertOk()
-        ->assertSee('Законодавча база')
+        ->assertSee('Правова база')
         ->assertCanSeeTableRecords([$existingAct])
         ->assertActionExists('import', fn (ImportAction $action): bool => $action->getImporter() === LegalBaseActImporter::class)
         ->assertActionExists('export')
