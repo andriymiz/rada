@@ -7,6 +7,7 @@ use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Imports\TerritorialUnitImporter;
 use App\Filament\Resources\TerritorialUnits\TerritorialUnitResource;
+use App\Models\TerritorialUnit;
 use Filament\Actions\Action;
 use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
@@ -19,6 +20,11 @@ class ListTerritorialUnits extends ListRecords
     protected static string $resource = TerritorialUnitResource::class;
 
     public const KATOTTG_URL = 'https://mininfra.gov.ua/diialnist/rozvytok-mistsevoho-samovriaduvannia/kodyfikator-administratyvno-terytorialnykh-odynyts-ta-terytorii-terytorialnykh-hromad';
+
+    public function getSubheading(): ?string
+    {
+        return 'Усього територіальних одиниць: '.number_format(TerritorialUnit::cachedTotalCount(), thousands_separator: ' ');
+    }
 
     protected function getHeaderActions(): array
     {

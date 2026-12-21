@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $system_number
@@ -72,6 +73,15 @@ class TerritorialUnit extends Model
         $regionName = $this->parent?->parent?->name;
 
         return $prefix.' '.$this->name.($regionName === null ? '' : ', '.$regionName).' район';
+    }
+
+    public static function cachedTotalCount(): int
+    {
+        return Cache::remember(
+            'territorial_units_total_count',
+            now()->addDay(),
+            fn (): int => static::query()->count(),
+        );
     }
 
     /**

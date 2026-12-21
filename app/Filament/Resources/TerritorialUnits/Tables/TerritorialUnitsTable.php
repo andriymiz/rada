@@ -9,6 +9,7 @@ use Filament\Actions\Action;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -42,6 +43,7 @@ class TerritorialUnitsTable
                     ->searchable(),
             ])
             ->searchable()
+            ->paginationMode(PaginationMode::Simple)
             ->defaultSort('katottg_code')
             ->recordActions([
                 Action::make('filterByParent')

@@ -15,6 +15,8 @@ class TerritorialUnitResource extends Resource
 {
     protected static ?string $model = TerritorialUnit::class;
 
+    protected static bool $isGloballySearchable = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
     protected static string|UnitEnum|null $navigationGroup = 'Довідники';
