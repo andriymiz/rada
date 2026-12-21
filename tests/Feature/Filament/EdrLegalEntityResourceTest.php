@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Resources\EdrLegalEntities\Pages\ListEdrLegalEntities;
 use App\Jobs\PrepareEdrFileForImport;
 use App\Models\EdrLegalEntity;
@@ -24,7 +25,7 @@ it('lists legal entities with read-only details and a registry link', function (
         'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
         'short_name' => 'ТОВ «Приклад»',
         'opf' => 'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
         'registration' => '17.09.2025; 17.09.2025; 1010261020000002193',
         'purpose' => 'Мета діяльності',
         'founders' => ['Засновник один', 'Засновник два'],
@@ -46,12 +47,15 @@ it('lists legal entities with read-only details and a registry link', function (
         ->assertTableActionDoesNotExist('delete', record: $entity)
         ->assertTableColumnStateSet('edrpou', '32983105', $entity)
         ->assertTableColumnStateSet('name', 'Товариство з обмеженою відповідальністю «Приклад»', $entity)
+        ->assertTableColumnStateSet('status', EdrLegalEntityStatus::Registered, $entity)
+        ->assertSee('зареєстровано')
         ->mountTableAction('view', $entity)
         ->assertMountedActionModalSee([
             '77933',
             '32983105',
             'Товариство з обмеженою відповідальністю «Приклад»',
             'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
+            'зареєстровано',
             'Засновник один',
             'Засновник два',
             'Керівник',
@@ -68,7 +72,7 @@ it('shows the cached total without repeating the table count for pagination', fu
         'edrpou' => '32983105',
         'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
         'opf' => 'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
 
     Cache::forget(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY);
@@ -98,27 +102,27 @@ it('shows the cached total without repeating the table count for pagination', fu
     expect($countQueries)->toBe([]);
 });
 
-it('searches legal entities by code and name prefix', function (): void {
+it('searches legal entities by EDRPOU for numeric queries and by name otherwise', function (): void {
     $codeMatch = EdrLegalEntity::query()->create([
         'id' => '1001',
         'edrpou' => '12345678',
         'name' => 'Північна громада',
         'opf' => 'ГРОМАДА',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
     $nameMatch = EdrLegalEntity::query()->create([
         'id' => '1002',
         'edrpou' => '87654321',
         'name' => 'Південна громада',
         'opf' => 'ГРОМАДА',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
     $otherEntity = EdrLegalEntity::query()->create([
         'id' => '1003',
         'edrpou' => '11223344',
         'name' => 'Західна громада',
         'opf' => 'ГРОМАДА',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
 
     livewire(ListEdrLegalEntities::class)
@@ -136,20 +140,31 @@ it('filters legal entities by status', function (): void {
         'edrpou' => '22334455',
         'name' => 'Зареєстрована організація',
         'opf' => 'ГРОМАДА',
-        'status' => 'зареєстровано',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
     $terminatedEntity = EdrLegalEntity::query()->create([
         'id' => 1005,
         'edrpou' => '55443322',
         'name' => 'Припинена організація',
         'opf' => 'ГРОМАДА',
-        'status' => 'припинено',
+        'status' => EdrLegalEntityStatus::Terminated,
     ]);
 
     livewire(ListEdrLegalEntities::class)
-        ->filterTable('status', 'зареєстровано')
+        ->filterTable('status', EdrLegalEntityStatus::Registered->value)
         ->assertCanSeeTableRecords([$registeredEntity])
         ->assertCanNotSeeTableRecords([$terminatedEntity]);
+});
+
+it('defaults new legal entities to an undefined status', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'id' => 1006,
+        'edrpou' => '99887766',
+        'name' => 'Організація без статусу',
+        'opf' => 'ГРОМАДА',
+    ]);
+
+    expect($entity->refresh()->status)->toBe(EdrLegalEntityStatus::Undefined);
 });
 
 it('does not expose the registry catalog to non-administrators', function (): void {

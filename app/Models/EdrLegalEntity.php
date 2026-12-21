@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EdrLegalEntityStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
  * @property string|null $short_name
  * @property string $edrpou
  * @property string $opf
- * @property string $status
+ * @property EdrLegalEntityStatus $status
  * @property string|null $registration
  * @property string|null $purpose
  * @property array<int, string>|null $founders
@@ -55,6 +56,7 @@ class EdrLegalEntity extends Model
         return [
             'founders' => 'array',
             'signers' => 'array',
+            'status' => EdrLegalEntityStatus::class,
         ];
     }
 }

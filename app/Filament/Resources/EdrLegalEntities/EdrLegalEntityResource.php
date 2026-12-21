@@ -17,6 +17,8 @@ class EdrLegalEntityResource extends Resource
 {
     protected static ?string $model = EdrLegalEntity::class;
 
+    protected static bool $isGloballySearchable = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingLibrary;
 
     protected static string|UnitEnum|null $navigationGroup = 'Довідники';

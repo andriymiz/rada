@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Imports\EdrLegalEntityImporter;
 use App\Models\EdrLegalEntity;
 use Filament\Actions\Imports\Models\Import;
@@ -175,7 +176,7 @@ class ImportEdrLegalEntities implements ShouldQueue
      *     short_name: string|null,
      *     edrpou: string,
      *     opf: string,
-     *     status: string,
+     *     status: int,
      *     registration: string|null,
      *     purpose: string|null,
      *     founders: string|null,
@@ -193,6 +194,7 @@ class ImportEdrLegalEntities implements ShouldQueue
         $edrpou = $this->getValue($subject, 'EDRPOU');
         $opf = $this->getValue($subject, 'OPF');
         $status = $this->getValue($subject, 'STAN');
+        $entityStatus = $status === null ? null : EdrLegalEntityStatus::tryFromLabel($status);
 
         if (
             $id === false
@@ -200,7 +202,7 @@ class ImportEdrLegalEntities implements ShouldQueue
             || $edrpou === null
             || preg_match('/^\d{8}$/D', $edrpou) !== 1
             || $opf === null
-            || $status === null
+            || $entityStatus === null
         ) {
             return null;
         }
@@ -214,7 +216,7 @@ class ImportEdrLegalEntities implements ShouldQueue
             'short_name' => $this->getValue($subject, 'SHORT_NAME'),
             'edrpou' => $edrpou,
             'opf' => $opf,
-            'status' => $status,
+            'status' => $entityStatus->value,
             'registration' => $this->getValue($subject, 'REGISTRATION'),
             'purpose' => $this->getValue($subject, 'PURPOSE'),
             'founders' => $founders === null ? null : json_encode($founders, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),

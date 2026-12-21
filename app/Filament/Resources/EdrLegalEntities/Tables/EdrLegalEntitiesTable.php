@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EdrLegalEntities\Tables;
 
+use App\Enums\EdrLegalEntityStatus;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
@@ -18,14 +19,17 @@ class EdrLegalEntitiesTable
             ->columns([
                 TextColumn::make('edrpou')
                     ->label('ЄДРПОУ')
-                    ->searchable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->where(
+                            ctype_digit($search) ? 'edrpou' : 'name',
+                            'like',
+                            ctype_digit($search) ? "{$search}%" : "%{$search}%",
+                        ))
                     ->sortable()
                     ->fontFamily(FontFamily::Mono)
                     ->copyable(),
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->where('name', 'like', "{$search}%"))
                     ->sortable()
                     ->wrap(),
                 TextColumn::make('opf')
@@ -38,16 +42,7 @@ class EdrLegalEntitiesTable
             ->filters([
                 SelectFilter::make('status')
                     ->label('Статус')
-                    ->options([
-                        'архівний',
-                        'в стані припинення',
-                        'зареєстровано',
-                        'зареєстровано, свідоцтво про державну реєстрацію недійсне',
-                        'порушено справу про банкрутство',
-                        'порушено справу про банкрутство (санація)',
-                        'припинено',
-                        'скасовано',
-                    ]),
+                    ->options(EdrLegalEntityStatus::class),
             ])
             ->paginationMode(PaginationMode::Simple)
             ->searchable(true)
