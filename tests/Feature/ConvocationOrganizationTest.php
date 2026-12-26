@@ -18,7 +18,7 @@ beforeEach(function () {
 
 it('creates meetings under the organization attached to their convocation', function () {
     $organization = Organization::factory()->create([
-        'full_name' => 'Міська рада',
+        'internal_name' => 'Міська рада',
     ]);
     $convocation = Convocation::factory()
         ->for($organization, 'organization')

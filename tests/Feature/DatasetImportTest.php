@@ -55,7 +55,7 @@ it('imports optional dataset fields when they are present in the register', func
     fakeEmptyDatasetResources();
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
 
     DatasetImporter::test(columnMap: datasetImporterColumnMap())
@@ -88,7 +88,7 @@ it('imports a register row when optional dataset columns are absent', function (
     fakeEmptyDatasetResources();
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
 
     DatasetImporter::test(columnMap: datasetImporterColumnMap(includeOptional: false))
@@ -195,7 +195,7 @@ it('preserves a UUID supplied as the register identifier', function (): void {
     fakeEmptyDatasetResources();
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
     $externalId = 'c65f219b-4f4e-4e51-8dc6-7a1df3001252';
 
@@ -397,7 +397,7 @@ it('requires mapped metadata values when an external identifier is supplied', fu
             'keywords' => '',
             'purpose' => '',
             'publisher_id' => '04058410',
-            'publisher' => $organization->full_name,
+            'publisher' => $organization->internal_name,
             'contact_point_name' => '',
             'contact_point_email' => '',
         ])
@@ -417,7 +417,7 @@ it('imports contact metadata without resolving an official', function (): void {
     fakeEmptyDatasetResources();
     Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
 
     DatasetImporter::test()
@@ -443,7 +443,7 @@ it('imports contact metadata without resolving an official', function (): void {
 it('rejects dataset update frequencies that are not labels', function (string $frequency): void {
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
     DatasetImporter::test()
         ->import([
@@ -472,7 +472,7 @@ it('ignores resource formats during dataset import', function (): void {
     fakeEmptyDatasetResources();
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'internal_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
     DatasetImporter::test()
         ->import([

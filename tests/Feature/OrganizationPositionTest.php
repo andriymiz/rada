@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Exports\OrganizationPositionExporter;
 use App\Filament\Imports\OrganizationPositionImporter;
 use App\Filament\Resources\Organizations\Pages\EditOrganization;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
 use App\Filament\Resources\Organizations\RelationManagers\OrganizationPositionsRelationManager;
+use App\Models\EdrLegalEntity;
 use App\Models\Organization;
 use App\Models\OrganizationPosition;
 use App\Models\OrganizationUnit;
@@ -311,7 +313,7 @@ it('imports and updates orgStructure rows while resolving units only within thei
         ->create(['full_name' => 'Департамент освіти']);
     $organization = Organization::factory()->create([
         'edrpou' => '12345678',
-        'full_name' => 'Міська рада',
+        'internal_name' => 'Міська рада',
     ]);
     $unit = OrganizationUnit::factory()
         ->for($organization, 'organization')
@@ -522,13 +524,23 @@ it('validates the organization relationship and staffing value', function (): vo
 it('exports orgStructure with the required columns and all organizations', function (): void {
     config(['queue.default' => 'sync']);
     Storage::fake('local');
+    EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Перша рада',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '87654321',
+        'name' => 'Друга рада',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $firstOrganization = Organization::factory()->create([
         'edrpou' => '12345678',
-        'full_name' => 'Перша рада',
     ]);
     $secondOrganization = Organization::factory()->create([
         'edrpou' => '87654321',
-        'full_name' => 'Друга рада',
     ]);
     $firstPosition = $firstOrganization->organizationPositions()->create([
         'order' => 12,

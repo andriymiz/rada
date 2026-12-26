@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Enums\Gender;
 use App\Filament\Exports\OfficialExporter;
 use App\Filament\Imports\OrganizationImporter;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
+use App\Models\EdrLegalEntity;
 use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationPosition;
@@ -25,9 +27,14 @@ beforeEach(function (): void {
 });
 
 it('exports officials using the posts csv schema', function (): void {
+    EdrLegalEntity::query()->create([
+        'edrpou' => '04058410',
+        'name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
     $unit = OrganizationUnit::factory()->for($organization)->create([
         'full_name' => 'Відділ освіти',
@@ -99,9 +106,14 @@ it('exports officials using the posts csv schema', function (): void {
 });
 
 it('exports null optional values and unknown gender when the official has no additional details', function (): void {
+    EdrLegalEntity::query()->create([
+        'edrpou' => '04058410',
+        'name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
     ]);
     $person = Person::factory()->create([
         'last_name' => 'Коваль',
@@ -142,8 +154,20 @@ it('exports null optional values and unknown gender when the official has no add
 it('exports officials from all organizations through the organizations page', function (): void {
     config(['queue.default' => 'sync']);
     Storage::fake('local');
-    $first = Organization::factory()->create(['full_name' => 'Перша організація', 'edrpou' => '12345678']);
-    $second = Organization::factory()->create(['full_name' => 'Друга організація', 'edrpou' => '87654321']);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Перша організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '87654321',
+        'name' => 'Друга організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $first = Organization::factory()->create(['edrpou' => '12345678']);
+    $second = Organization::factory()->create(['edrpou' => '87654321']);
     $firstPerson = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     $secondPerson = Person::factory()->create(['last_name' => 'Мельник', 'first_name' => 'Іван', 'middle_name' => null]);
     Employee::factory()->for($firstPerson)->for($first, 'organization')->create(['position' => 'Директор', 'has_public_post' => true]);
@@ -179,8 +203,13 @@ it('exports officials from all organizations through the organizations page', fu
 it('continues to export organizations from the same page', function (): void {
     config(['queue.default' => 'sync']);
     Storage::fake('local');
+    EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Перша організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     Organization::factory()->create([
-        'full_name' => 'Перша організація',
         'edrpou' => '12345678',
         'social_accounts' => ['https://example.com/one', 'https://example.com/two'],
         'contact_point' => 'Приймальня',
@@ -217,7 +246,7 @@ it('continues to export organizations from the same page', function (): void {
 
     OrganizationImporter::test(columnMap: [
         'edrpou' => 'Id',
-        'name' => 'name',
+        'full_name' => 'name',
         'description' => 'description',
         'email' => 'contactPointEmail',
         'phone' => 'contactPointTelephone',

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * @property string $full_name
- * @property string|null $short_name
+ * @property string $internal_name
  * @property string $edrpou
  * @property int|null $territorial_unit_id
  * @property string|null $description
@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property int|null $parent_org_id
  * @property int|null $head_id
  * @property int|null $group_id
+ * @property-read EdrLegalEntity|null $edrLegalEntity
  * @property-read Employee|null $head
  * @property-read TerritorialUnit|null $territorialUnit
  * @property-read OrganizationGroup|null $group
@@ -37,7 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  */
 #[Fillable([
     'full_name',
-    'short_name',
+    'internal_name',
     'edrpou',
     'territorial_unit_id',
     'description',
@@ -63,6 +64,23 @@ class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Organization $organization): void {
+            if ($organization->exists && ! $organization->isDirty(['edrpou', 'full_name'])) {
+                return;
+            }
+
+            $fullName = $organization->edrLegalEntity()
+                ->orderBy('edr_legal_entities.id')
+                ->value('name');
+
+            if (filled($fullName)) {
+                $organization->full_name = $fullName;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -125,6 +143,12 @@ class Organization extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(OrganizationGroup::class);
+    }
+
+    /** @return BelongsTo<EdrLegalEntity, $this> */
+    public function edrLegalEntity(): BelongsTo
+    {
+        return $this->belongsTo(EdrLegalEntity::class, 'edrpou', 'edrpou');
     }
 
     /** @return HasMany<Organization, $this> */

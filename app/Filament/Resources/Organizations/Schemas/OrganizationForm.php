@@ -2,16 +2,21 @@
 
 namespace App\Filament\Resources\Organizations\Schemas;
 
+use App\Filament\Resources\EdrLegalEntities\EdrLegalEntityResource;
+use App\Models\EdrLegalEntity;
 use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationGroup;
 use App\Models\TerritorialUnit;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class OrganizationForm
@@ -20,17 +25,38 @@ class OrganizationForm
     {
         return $schema
             ->components([
-                TextInput::make('edrpou')
+                Select::make('edrpou')
                     ->label('ЄДРПОУ')
-                    ->length(8)
+                    ->placeholder('Введіть ЄДРПОУ юридичної особи')
+                    ->relationship(name: 'edrLegalEntity', titleAttribute: 'name')
+                    ->getSelectedRecordUsing(fn (Select $component): ?EdrLegalEntity => EdrLegalEntity::query()
+                        ->where('edrpou', (string) $component->getState())
+                        ->first())
+                    ->searchable(['edrpou'])
+                    ->getOptionLabelFromRecordUsing(fn (EdrLegalEntity $record): string => "{$record->edrpou}: {$record->name}")
+                    ->live()
                     ->unique(ignoreRecord: true)
+                    ->helperText(fn (Select $component): ?string => $component->getSelectedRecord()->name ?? null)
+                    ->suffixAction(
+                        ViewAction::make('viewEdrLegalEntity')
+                            ->label('Переглянути юридичну особу')
+                            ->icon(Heroicon::Eye)
+                            ->record(fn (Select $component): ?EdrLegalEntity => ($entity = $component->getSelectedRecord()) instanceof EdrLegalEntity
+                                ? $entity
+                                : null)
+                            ->schema(fn (Schema $schema): Schema => EdrLegalEntityResource::infolist($schema))
+                            ->visible(fn (ViewAction $action): bool => $action->getRecord() instanceof EdrLegalEntity)
+                            ->authorize(fn (ViewAction $action): bool => ($entity = $action->getRecord()) instanceof EdrLegalEntity
+                                && Gate::allows('view', $entity)),
+                    )
                     ->required(),
                 TextInput::make('full_name')
                     ->label('Повна назва за ЄДР')
-                    ->required()
-                    ->maxLength(255),
-                TextInput::make('short_name')
-                    ->label('Коротка назва')
+                    ->disabled()
+                    ->dehydrated(false)
+                    ->maxLength(510),
+                TextInput::make('internal_name')
+                    ->label('Внутрішня назва')
                     ->required()
                     ->maxLength(255),
                 Select::make('group_id')
@@ -93,7 +119,7 @@ class OrganizationForm
                     ->label('Належність до сфери управління')
                     ->relationship(
                         'parentOrganization',
-                        'full_name',
+                        'internal_name',
                         modifyQueryUsing: fn (Builder $query, ?Organization $record): Builder => $query
                             ->when($record, fn (Builder $query): Builder => $query->whereKeyNot($record->getKey())),
                     )

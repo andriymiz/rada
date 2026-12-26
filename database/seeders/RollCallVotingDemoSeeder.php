@@ -25,6 +25,7 @@ class RollCallVotingDemoSeeder extends Seeder
             ['edrpou' => 'TEST0001'],
             [
                 'full_name' => 'Демонстраційна міська рада',
+                'internal_name' => 'Демо рада',
             ],
         );
 

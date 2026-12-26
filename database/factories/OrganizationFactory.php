@@ -19,7 +19,7 @@ class OrganizationFactory extends Factory
     {
         return [
             'full_name' => fake()->company().' міська рада',
-            'short_name' => fake()->company(),
+            'internal_name' => fake()->company(),
             'edrpou' => fake()->unique()->numerify('########'),
         ];
     }

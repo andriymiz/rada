@@ -49,7 +49,7 @@ class DatasetForm
                     ->columnSpan(2),
                 Select::make('publisher_id')
                     ->label('Розпорядник')
-                    ->relationship('publisher', 'full_name')
+                    ->relationship('publisher', 'internal_name')
                     ->searchable()
                     ->preload()
                     ->columnSpan(2)

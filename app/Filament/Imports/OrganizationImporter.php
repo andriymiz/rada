@@ -31,7 +31,7 @@ class OrganizationImporter extends Importer
             ImportColumn::make('edrpou')
                 ->label('Ідентифікатор')
                 ->guesses(['Id'])
-                ->rules(['required', 'string', 'size:8']),
+                ->rules(['required', 'string', 'size:8', 'exists:edr_legal_entities,edrpou']),
             ImportColumn::make('full_name')
                 ->label('Повна назва')
                 ->guesses(['name'])
@@ -147,12 +147,11 @@ class OrganizationImporter extends Importer
                 ->castStateUsing(ImportHelper::normalizeNullCastState(...))
                 ->rules(['nullable', 'string', 'max:255']),
 
-            ImportColumn::make('short_name')
-                ->label('Коротка назва')
-                ->guesses(['shortName'])
+            ImportColumn::make('internal_name')
+                ->label('Внутрішня назва')
+                ->guesses(['internalName'])
                 ->requiredMapping(false)
-                ->castStateUsing(ImportHelper::normalizeNullCastState(...))
-                ->rules(['nullable', 'string', 'max:255']),
+                ->rules(['required', 'string', 'max:255']),
             ImportColumn::make('group')
                 ->label('Група')
                 ->guesses(['groupName'])
@@ -181,7 +180,10 @@ class OrganizationImporter extends Importer
             throw new LogicException('Для імпорту організації потрібен код ЄДРПОУ.');
         }
 
-        return Organization::query()->firstOrNew(['edrpou' => $organizationId]);
+        return Organization::query()->firstOrNew(
+            ['edrpou' => $organizationId],
+            ['internal_name' => $this->data['full_name'] ?? null],
+        );
     }
 
     protected function afterSave(): void

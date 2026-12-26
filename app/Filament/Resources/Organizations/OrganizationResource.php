@@ -27,7 +27,7 @@ class OrganizationResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Організації';
 
-    protected static ?string $recordTitleAttribute = 'short_name';
+    protected static ?string $recordTitleAttribute = 'internal_name';
 
     public static function form(Schema $schema): Schema
     {

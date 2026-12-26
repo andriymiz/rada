@@ -24,10 +24,9 @@ class OrganizationsTable
                     ->sortable()
                     ->fontFamily(FontFamily::Mono)
                     ->copyable(),
-                TextColumn::make('full_name')
+                TextColumn::make('internal_name')
                     ->label('Назва')
                     ->searchable()
-                    ->state(fn (Organization $record): string => $record->short_name ?? $record->full_name)
                     ->wrap()
                     ->sortable()
                     ->url(fn (Organization $record): string => OrganizationResource::getUrl('edit', ['record' => $record])),

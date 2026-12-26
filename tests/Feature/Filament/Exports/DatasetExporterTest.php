@@ -2,6 +2,7 @@
 
 use App\Enums\DatasetRecommendation;
 use App\Enums\DatasetUpdateFrequency;
+use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Exports\DatasetExporter;
 use App\Filament\Exports\OfficialExporter;
 use App\Filament\Exports\OrganizationExporter;
@@ -11,6 +12,7 @@ use App\Filament\Resources\Datasets\Pages\ManageDatasets;
 use App\Jobs\UploadDataset;
 use App\Models\Dataset;
 use App\Models\DatasetResource;
+use App\Models\EdrLegalEntity;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\OpenDataPortal;
@@ -51,8 +53,13 @@ function exporterMetadata(array $overrides = []): array
 it('exports dataset rows using the open data register schema', function (): void {
     config(['services.open_data.base_url' => 'https://data.gov.ua']);
 
+    EdrLegalEntity::query()->create([
+        'edrpou' => '04058410',
+        'name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $publisher = Organization::factory()->create([
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА',
         'edrpou' => '04058410',
     ]);
     $dataset = Dataset::factory()
@@ -233,7 +240,13 @@ it('uploads a completed dataset export when the option is selected', function ()
     ]);
     $userId = auth()->id();
 
-    $publisher = Organization::factory()->create(['full_name' => 'Розпорядник', 'edrpou' => '04058410']);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '04058410',
+        'name' => 'Розпорядник',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $publisher = Organization::factory()->create(['edrpou' => '04058410']);
     $first = Dataset::factory()->for($publisher, 'publisher')->create([
         'external_id' => 'first-id',
         'title' => 'Перший набір',

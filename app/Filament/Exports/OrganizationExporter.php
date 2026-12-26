@@ -46,7 +46,7 @@ class OrganizationExporter extends BaseExporter
             ExportColumn::make('opening_hours')->label('openingHours'),
             ExportColumn::make('availability_restriction')->label('availabilityRestriction'),
 
-            ExportColumn::make('short_name')->label('shortName')->enabledByDefault(false),
+            ExportColumn::make('internal_name')->label('internalName')->enabledByDefault(false),
             ExportColumn::make('group.name')->label('groupName')->enabledByDefault(false),
             ExportColumn::make('additional_contacts')->label('additionalContacts')->enabledByDefault(false),
         ];

@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Enums\TerritorialUnitCategory;
 use App\Filament\Exports\OrganizationUnitExporter;
 use App\Filament\Imports\OrganizationUnitImporter;
 use App\Filament\Resources\Organizations\Pages\EditOrganization;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
 use App\Filament\Resources\Organizations\RelationManagers\OrganizationUnitsRelationManager;
+use App\Models\EdrLegalEntity;
 use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
@@ -332,7 +334,16 @@ it('reuses an existing person when creating a head for the organization', functi
 it('exports units from all organizations with the specified CSV columns and imports the exported contacts', function (): void {
     config(['queue.default' => 'sync']);
     Storage::fake('local');
-    $organization = Organization::factory()->create(['edrpou' => '12345678', 'full_name' => 'Міська рада']);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Міська рада',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create([
+        'edrpou' => '12345678',
+        'internal_name' => 'Міська рада',
+    ]);
     $person = Person::factory()->create(['last_name' => 'Коваль', 'first_name' => 'Олена', 'middle_name' => null]);
     $head = Employee::factory()->for($organization, 'organization')->for($person)->create(['position' => 'Начальник']);
     OrganizationUnit::factory()->for($organization, 'organization')->create([

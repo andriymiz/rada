@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EdrLegalEntityStatus;
 use App\Enums\TerritorialUnitCategory;
 use App\Filament\Exports\OrganizationExporter;
 use App\Filament\Imports\OfficialImporter;
@@ -10,6 +11,7 @@ use App\Filament\Resources\Organizations\Pages\CreateOrganization;
 use App\Filament\Resources\Organizations\Pages\EditOrganization;
 use App\Filament\Resources\Organizations\Pages\ListOrganizations;
 use App\Filament\Resources\Organizations\RelationManagers\OfficialsRelationManager;
+use App\Models\EdrLegalEntity;
 use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationGroup;
@@ -21,6 +23,9 @@ use App\Models\User;
 use Filament\Actions\ImportAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 use function Pest\Livewire\livewire;
@@ -91,9 +96,14 @@ it('formats settlement labels with a type prefix and region', function (): void 
 it('lists organizations and creates and edits their profile details', function (): void {
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
     $group = OrganizationGroup::factory()->create(['name' => 'Місцеві ради']);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Повна назва за ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $organization = Organization::factory()->create([
-        'full_name' => 'Повна назва ради',
-        'short_name' => 'Міська рада',
+        'internal_name' => 'Міська рада',
         'group_id' => $group->getKey(),
     ]);
 
@@ -112,13 +122,14 @@ it('lists organizations and creates and edits their profile details', function (
             'Підрозділи',
             'Посадовці',
         ])
-        ->assertTableColumnStateSet('full_name', 'Міська рада', $organization);
+        ->assertTableColumnStateSet('internal_name', 'Міська рада', $organization)
+        ->searchTable('Міська рада')
+        ->assertCanSeeTableRecords([$organization]);
 
     livewire(CreateOrganization::class)
         ->fillForm([
             'edrpou' => '12345678',
-            'full_name' => 'Повна назва за ЄДР',
-            'short_name' => 'Коротка назва',
+            'internal_name' => 'Коротка назва',
             'group_id' => $group->getKey(),
             'description' => 'Опис організації',
             'constituent_doc' => 'https://example.com/statut',
@@ -147,15 +158,16 @@ it('lists organizations and creates and edits their profile details', function (
     $this->assertModelExists($createdOrganization);
 
     livewire(EditOrganization::class, ['record' => $createdOrganization->getKey()])
+        ->assertFormFieldDisabled('full_name')
         ->fillForm([
-            'full_name' => 'Оновлена повна назва',
-            'short_name' => 'Оновлена коротка назва',
+            'full_name' => 'Змінена назва вручну',
+            'internal_name' => 'Оновлена внутрішня назва',
         ])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($createdOrganization->refresh()->full_name)->toBe('Оновлена повна назва')
-        ->and($createdOrganization->short_name)->toBe('Оновлена коротка назва')
+    expect($createdOrganization->refresh()->full_name)->toBe('Повна назва за ЄДР')
+        ->and($createdOrganization->internal_name)->toBe('Оновлена внутрішня назва')
         ->and($createdOrganization->group->is($group))->toBeTrue()
         ->and($createdOrganization->social_accounts)->toBe(['https://social.example.com/org'])
         ->and($createdOrganization->contact_point)->toBe('Приймальня')
@@ -172,8 +184,86 @@ it('lists organizations and creates and edits their profile details', function (
 
     $this->assertDatabaseHas(Organization::class, [
         'id' => $createdOrganization->getKey(),
-        'full_name' => 'Оновлена повна назва',
+        'full_name' => 'Повна назва за ЄДР',
+        'internal_name' => 'Оновлена внутрішня назва',
     ]);
+});
+
+it('searches registry entities by EDRPOU in the organization field', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
+        'opf' => 'ТОВ',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '87654321',
+        'name' => 'Інша юридична особа',
+        'opf' => 'ТОВ',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $livewire = livewire(CreateOrganization::class);
+    $edrpouField = $livewire->instance()->getSchema('form')?->getComponent('edrpou');
+
+    expect($edrpouField)->toBeInstanceOf(Select::class);
+
+    /** @var Select $edrpouField */
+    expect($edrpouField->getSearchResults('1234'))
+        ->toBe(['12345678' => '12345678: Товариство з обмеженою відповідальністю «Приклад»'])
+        ->and($edrpouField->getSearchResults('Приклад'))
+        ->toBe([]);
+});
+
+it('shows the linked legal entity details in the organization form', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'edrpou' => '12345678',
+        'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
+        'opf' => 'ТОВ',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create(['edrpou' => $entity->edrpou]);
+
+    expect($organization->edrLegalEntity->is($entity))->toBeTrue();
+
+    livewire(EditOrganization::class, ['record' => $organization->getKey()])
+        ->assertSee('12345678: Товариство з обмеженою відповідальністю «Приклад»')
+        ->assertFormComponentActionVisible('edrpou', 'viewEdrLegalEntity')
+        ->mountFormComponentAction('edrpou', 'viewEdrLegalEntity')
+        ->assertMountedActionModalSee([
+            '12345678',
+            'Товариство з обмеженою відповідальністю «Приклад»',
+            'ТОВ',
+        ]);
+});
+
+it('queries the linked legal entity using a string EDRPOU binding', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'edrpou' => '44164814',
+        'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
+        'opf' => 'ТОВ',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create(['edrpou' => $entity->edrpou]);
+    $edrpouBinding = null;
+
+    DB::listen(static function (QueryExecuted $query) use (&$edrpouBinding): void {
+        if (! str_contains($query->sql, 'edr_legal_entities') || ! str_contains($query->sql, 'edrpou')) {
+            return;
+        }
+
+        foreach ($query->bindings as $binding) {
+            if ((string) $binding === '44164814') {
+                $edrpouBinding = $binding;
+
+                return;
+            }
+        }
+    });
+
+    livewire(EditOrganization::class, ['record' => $organization->getKey()])
+        ->assertOk();
+
+    expect($edrpouBinding)->toBe('44164814');
 });
 
 it('stores the parent organization relationship', function (): void {
@@ -181,6 +271,12 @@ it('stores the parent organization relationship', function (): void {
     $parent = Organization::factory()->create();
     $organization = Organization::factory()->create([
         'territorial_unit_id' => $territorialUnits['settlement']->getKey(),
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => $organization->edrpou,
+        'name' => 'Організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
 
     livewire(EditOrganization::class, ['record' => $organization->getKey()])
@@ -196,8 +292,7 @@ it('validates singular contacts in the organization form', function (): void {
     livewire(CreateOrganization::class)
         ->fillForm([
             'edrpou' => '12345678',
-            'full_name' => 'Організація',
-            'short_name' => 'Організація',
+            'internal_name' => 'Організація',
             'email' => 'not-an-email',
             'phone' => '123,456',
         ])
@@ -209,7 +304,7 @@ it('validates singular contacts in the organization form', function (): void {
 
 it('requires email and telephone in the organization form', function (): void {
     livewire(CreateOrganization::class)
-        ->fillForm(['edrpou' => '12345678', 'full_name' => 'Організація', 'short_name' => 'Організація', 'email' => '', 'phone' => ''])
+        ->fillForm(['edrpou' => '12345678', 'internal_name' => 'Організація', 'email' => '', 'phone' => ''])
         ->call('create')
         ->assertHasFormErrors(['email' => 'required', 'phone' => 'required']);
 
@@ -220,8 +315,7 @@ it('requires a complete territorial address in the organization form', function 
     livewire(CreateOrganization::class)
         ->fillForm([
             'edrpou' => '12345678',
-            'full_name' => 'Організація',
-            'short_name' => 'Організація',
+            'internal_name' => 'Організація',
             'email' => 'office@example.com',
             'phone' => '+380501234567',
         ])
@@ -251,6 +345,12 @@ it('selects an organization head from its associated officials', function (): vo
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
     $organization = Organization::factory()->create([
         'territorial_unit_id' => $territorialUnits['settlement']->getKey(),
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => $organization->edrpou,
+        'name' => 'Організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
     $head = Employee::factory()
         ->for($organization, 'organization')
@@ -470,11 +570,38 @@ it('stores singular and additional contacts for every contactable entity', funct
         'address_locator_name',
     ]))->toBeFalse();
 
-    expect(Schema::hasColumns('organizations', ['full_name', 'group_id']))->toBeTrue()
+    expect(Schema::hasColumn('organizations', 'group_id'))->toBeTrue()
+        ->and(Schema::hasColumn('organizations', 'full_name'))->toBeTrue()
+        ->and(Schema::hasColumn('organizations', 'internal_name'))->toBeTrue()
+        ->and(Schema::hasColumn('organizations', 'short_name'))->toBeFalse()
         ->and(Schema::hasColumn('organizations', 'name'))->toBeFalse()
         ->and(Schema::hasColumn('organizations', 'territorial_unit_id'))->toBeTrue()
         ->and(Schema::hasColumn('organizations', 'katoottg'))->toBeFalse()
         ->and(Schema::hasTable('receptions'))->toBeFalse();
+});
+
+it('persists the organization full name from the EDR and requires an internal name', function (): void {
+    $entity = EdrLegalEntity::query()->create([
+        'edrpou' => '44164814',
+        'name' => 'Повна назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create([
+        'edrpou' => $entity->edrpou,
+        'internal_name' => 'Внутрішня назва',
+    ]);
+
+    expect($organization->full_name)->toBe($entity->name);
+
+    $this->assertDatabaseHas(Organization::class, [
+        'id' => $organization->getKey(),
+        'full_name' => $entity->name,
+    ]);
+
+    $this->expectException(QueryException::class);
+
+    Organization::factory()->create(['internal_name' => null]);
 });
 
 it('imports organizations and resolves their official head and parent', function (): void {
@@ -482,13 +609,20 @@ it('imports organizations and resolves their official head and parent', function
     $group = OrganizationGroup::factory()->create(['name' => 'Місцеві ради']);
     $parent = Organization::factory()->create([
         'edrpou' => '11112222',
-        'full_name' => 'Батьківська організація',
+        'internal_name' => 'Батьківська організація',
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Назва, що зберігається в ЄДР',
+        'short_name' => 'Установа',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
 
     OrganizationImporter::test(columnMap: [
         'edrpou' => 'Id',
         'full_name' => 'name',
-        'short_name' => 'shortName',
+        'internal_name' => 'internalName',
         'group' => 'groupName',
         'additional_contacts' => 'additionalContacts',
         'addressAdminUnitL1' => 'addressAdminUnitL1',
@@ -519,7 +653,7 @@ it('imports organizations and resolves their official head and parent', function
         ->import([
             'Id' => '33334444',
             'name' => 'Повна назва установи',
-            'shortName' => 'Установа',
+            'internalName' => 'Установа',
             'groupName' => 'Місцеві ради',
             'additionalContacts' => 'Кабінет 12, reception@example.com',
             'addressAdminUnitL1' => 'Інша країна',
@@ -551,8 +685,8 @@ it('imports organizations and resolves their official head and parent', function
 
     $organization = Organization::query()->where('edrpou', '33334444')->firstOrFail();
 
-    expect($organization->full_name)->toBe('Повна назва установи')
-        ->and($organization->short_name)->toBe('Установа')
+    expect($organization->full_name)->toBe('Назва, що зберігається в ЄДР')
+        ->and($organization->internal_name)->toBe('Установа')
         ->and($organization->group->is($group))->toBeTrue()
         ->and($organization->additional_contacts)->toBe(['Кабінет 12', 'reception@example.com'])
         ->and($organization->constituent_doc)->toBeNull()
@@ -577,6 +711,13 @@ it('imports organizations and resolves their official head and parent', function
 
 it('imports an organization when optional columns are absent', function (): void {
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва з ЄДР',
+        'short_name' => 'Коротка назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
 
     OrganizationImporter::test(columnMap: [
         'edrpou' => 'Id',
@@ -588,7 +729,7 @@ it('imports an organization when optional columns are absent', function (): void
     ])
         ->import([
             'Id' => '33334444',
-            'name' => 'Установа без необов’язкових колонок',
+            'name' => 'Назва із CSV',
             'description' => 'Опис установи',
             'contactPointTelephone' => '+380501234567',
             'contactPointEmail' => 'office@example.com',
@@ -598,13 +739,61 @@ it('imports an organization when optional columns are absent', function (): void
 
     $organization = Organization::query()->where('edrpou', '33334444')->firstOrFail();
 
-    expect($organization->short_name)->toBeNull()
+    expect($organization->internal_name)->toBe('Назва із CSV')
+        ->and($organization->full_name)->toBe('Повна назва з ЄДР')
         ->and($organization->group_id)->toBeNull()
         ->and($organization->additional_contacts)->toBeNull();
 });
 
-it('does not import a territorial unit above the settlement level', function (): void {
+it('overwrites an existing organization internal name when it is mapped during import', function (): void {
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create([
+        'edrpou' => '33334444',
+        'internal_name' => 'Збережена внутрішня назва',
+    ]);
+
+    OrganizationImporter::test(columnMap: [
+        'edrpou' => 'Id',
+        'full_name' => 'name',
+        'internal_name' => 'internalName',
+        'description' => 'description',
+        'phone' => 'contactPointTelephone',
+        'email' => 'contactPointEmail',
+        'territorialUnit' => 'CATUTTC',
+    ])
+        ->import([
+            'Id' => '33334444',
+            'name' => 'Оновлена повна назва із CSV',
+            'internalName' => 'Назва з файлу',
+            'description' => 'Опис організації',
+            'contactPointTelephone' => '+380501234567',
+            'contactPointEmail' => 'office@example.com',
+            'CATUTTC' => $territorialUnits['settlement']->katottg_code,
+        ])
+        ->assertImported();
+
+    expect($organization->refresh()->internal_name)->toBe('Назва з файлу')
+        ->and($organization->full_name)->toBe('Повна назва з ЄДР');
+});
+
+it('preserves an existing internal name when its import column is not mapped', function (): void {
+    $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+    $organization = Organization::factory()->create([
+        'edrpou' => '33334444',
+        'internal_name' => 'Збережена внутрішня назва',
+    ]);
 
     OrganizationImporter::test(columnMap: [
         'edrpou' => 'Id',
@@ -616,6 +805,97 @@ it('does not import a territorial unit above the settlement level', function ():
     ])
         ->import([
             'Id' => '33334444',
+            'name' => 'Назва з файлу',
+            'internalName' => 'Не зіставлена назва',
+            'description' => 'Опис організації',
+            'contactPointTelephone' => '+380501234567',
+            'contactPointEmail' => 'office@example.com',
+            'CATUTTC' => $territorialUnits['settlement']->katottg_code,
+        ])
+        ->assertImported();
+
+    expect($organization->refresh()->internal_name)->toBe('Збережена внутрішня назва');
+});
+
+it('requires a value when the internal name column is mapped', function (): void {
+    $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+
+    OrganizationImporter::test(columnMap: [
+        'edrpou' => 'Id',
+        'full_name' => 'name',
+        'internal_name' => 'internalName',
+        'description' => 'description',
+        'phone' => 'contactPointTelephone',
+        'email' => 'contactPointEmail',
+        'territorialUnit' => 'CATUTTC',
+    ])
+        ->import([
+            'Id' => '33334444',
+            'name' => 'Повна назва із CSV',
+            'internalName' => '',
+            'description' => 'Опис організації',
+            'contactPointTelephone' => '+380501234567',
+            'contactPointEmail' => 'office@example.com',
+            'CATUTTC' => $territorialUnits['settlement']->katottg_code,
+        ])
+        ->assertHasErrors(['internal_name' => 'required']);
+
+    expect(Organization::query()->where('edrpou', '33334444')->exists())->toBeFalse();
+});
+
+it('rejects an organization without a matching EDR legal entity', function (): void {
+    $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+
+    OrganizationImporter::test(columnMap: [
+        'edrpou' => 'Id',
+        'full_name' => 'name',
+        'internal_name' => 'internalName',
+        'description' => 'description',
+        'phone' => 'contactPointTelephone',
+        'email' => 'contactPointEmail',
+        'territorialUnit' => 'CATUTTC',
+    ])
+        ->import([
+            'Id' => '99999999',
+            'name' => 'Повна назва із CSV',
+            'internalName' => 'Внутрішня назва',
+            'description' => 'Опис організації',
+            'contactPointTelephone' => '+380501234567',
+            'contactPointEmail' => 'office@example.com',
+            'CATUTTC' => $territorialUnits['settlement']->katottg_code,
+        ])
+        ->assertHasErrors(['edrpou']);
+
+    expect(Organization::query()->where('edrpou', '99999999')->exists())->toBeFalse();
+});
+
+it('does not import a territorial unit above the settlement level', function (): void {
+    $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва з ЄДР',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
+
+    OrganizationImporter::test(columnMap: [
+        'edrpou' => 'Id',
+        'full_name' => 'name',
+        'internal_name' => 'internalName',
+        'description' => 'description',
+        'phone' => 'contactPointTelephone',
+        'email' => 'contactPointEmail',
+        'territorialUnit' => 'CATUTTC',
+    ])
+        ->import([
+            'Id' => '33334444',
+            'internalName' => 'Внутрішня назва',
             'name' => 'Повна назва установи',
             'description' => 'Опис установи',
             'contactPointTelephone' => '+380501234567',
@@ -629,14 +909,25 @@ it('does not import a territorial unit above the settlement level', function ():
 
 it('exports organization rows using the structure csv columns', function (): void {
     $territorialUnits = createOrganizationTerritorialUnitHierarchy();
+    EdrLegalEntity::query()->create([
+        'edrpou' => '11112222',
+        'name' => 'Батьківська організація',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
+    ]);
     $parent = Organization::factory()->create([
         'edrpou' => '11112222',
-        'full_name' => 'Батьківська організація',
+    ]);
+    EdrLegalEntity::query()->create([
+        'edrpou' => '33334444',
+        'name' => 'Повна назва установи',
+        'short_name' => 'Установа',
+        'opf' => 'УСТАНОВА',
+        'status' => EdrLegalEntityStatus::Registered,
     ]);
     $organization = Organization::factory()->create([
         'edrpou' => '33334444',
-        'full_name' => 'Повна назва установи',
-        'short_name' => 'Установа',
+        'internal_name' => 'Установа',
         'group_id' => OrganizationGroup::factory()->create(['name' => 'Місцеві ради'])->getKey(),
         'additional_contacts' => ['Кабінет 12', 'reception@example.com'],
         'description' => 'Опис установи',
@@ -670,7 +961,7 @@ it('exports organization rows using the structure csv columns', function (): voi
     $organization->head()->associate($head);
     $organization->parentOrganization()->associate($parent);
     $organization->save();
-    $organization->load(['head.person', 'group', 'parentOrganization', 'territorialUnit.parent.parent.parent']);
+    $organization->load(['head.person', 'group', 'parentOrganization.edrLegalEntity', 'territorialUnit.parent.parent.parent']);
 
     expect($organization->territorial_unit_id)->toBe($territorialUnits['settlement']->getKey())
         ->and($organization->territorialUnit?->katottg_code)->toBe($territorialUnits['settlement']->katottg_code);
@@ -678,7 +969,7 @@ it('exports organization rows using the structure csv columns', function (): voi
     expect(OrganizationExporter::test(columnMap: [
         'edrpou' => 'Id',
         'full_name' => 'name',
-        'short_name' => 'shortName',
+        'internal_name' => 'internalName',
         'group.name' => 'groupName',
         'additional_contacts' => 'additionalContacts',
         'description' => 'description',

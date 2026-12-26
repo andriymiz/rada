@@ -26,7 +26,6 @@ beforeEach(function (): void {
 it('imports an official from the posts csv row', function (): void {
     $organization = Organization::factory()->create([
         'edrpou' => '04058410',
-        'full_name' => 'ЗБОРІВСЬКА МІСЬКА РАДА ТЕРНОПІЛЬСЬКОГО РАЙОНУ ТЕРНОПІЛЬСЬКОЇ ОБЛАСТІ',
     ]);
     $unit = OrganizationUnit::factory()->for($organization)->create([
         'full_name' => 'Відділ освіти',
