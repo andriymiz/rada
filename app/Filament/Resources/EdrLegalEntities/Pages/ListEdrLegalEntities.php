@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EdrLegalEntities\Pages;
 
+use App\Enums\EdrFileType;
 use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
@@ -47,7 +48,10 @@ class ListEdrLegalEntities extends ListRecords
                     ->modalCancelActionLabel('Скасувати')
                     ->requiresConfirmation()
                     ->action(function (): void {
-                        PrepareEdrFileForImport::dispatch(Filament::auth()->user());
+                        PrepareEdrFileForImport::dispatch(
+                            Filament::auth()->user(),
+                            EdrFileType::LegalEntities,
+                        );
 
                         Notification::make()
                             ->title('Імпорт розпочато')

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EdrFileType;
 use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Resources\EdrLegalEntities\Pages\ListEdrLegalEntities;
 use App\Jobs\PrepareEdrFileForImport;
@@ -199,6 +200,7 @@ it('dispatches the archive import after confirmation', function (): void {
 
     Queue::assertPushed(
         PrepareEdrFileForImport::class,
-        fn (PrepareEdrFileForImport $job): bool => $job->user->is(auth()->user()),
+        fn (PrepareEdrFileForImport $job): bool => $job->user->is(auth()->user())
+            && $job->fileType === EdrFileType::LegalEntities,
     );
 });
