@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Laws\Tables;
 
+use App\Enums\LawStatus;
 use App\Models\Law;
 use App\Services\LawCardApiClient;
 use Filament\Actions\Action;
@@ -11,6 +12,7 @@ use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
@@ -21,10 +23,6 @@ class LawsTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('number')
                     ->label('Номер')
                     ->searchable()
@@ -47,8 +45,7 @@ class LawsTable
                     ->openUrlInNewTab(),
                 TextColumn::make('status')
                     ->label('Стан')
-                    ->badge()
-                    ->sortable(),
+                    ->badge(),
             ])
             ->recordActions([
                 ViewAction::make()
@@ -67,6 +64,11 @@ class LawsTable
                                     ->send();
                             }),
                     ]),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->label('Статус')
+                    ->options(LawStatus::class),
             ])
             ->paginationMode(PaginationMode::Simple)
             ->defaultSort('id', 'desc')
