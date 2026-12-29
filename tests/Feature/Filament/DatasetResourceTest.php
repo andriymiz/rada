@@ -614,7 +614,7 @@ it('shows resource size and description instead of the identifier', function ():
         ->assertTableColumnExists('size')
         ->assertTableColumnExists('created_at')
         ->assertTableColumnDoesNotExist('external_id')
-        ->assertSee('1.5 KB');
+        ->assertSee('1,5 KB');
 });
 
 it('shows an empty description and inactive datastore in the resource view', function (): void {

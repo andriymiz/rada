@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\LawStatus;
 use App\Enums\LawType;
+use App\Filament\Resources\Laws\Widgets\LawStatsOverview;
 use App\Models\Law;
 use App\Models\LawOrganization;
 use App\Models\User;
@@ -58,7 +59,7 @@ class ImportLaws implements ShouldBeUnique, ShouldQueue
         $this->download(self::LAWS_URL, $lawsPath);
         $lawCount = $this->importLaws($lawsPath);
 
-        Law::clearCachedTotalCount();
+        LawStatsOverview::clearCachedCounts();
 
         Log::info('Law data import completed', [
             'user_id' => $this->user->getKey(),
@@ -75,7 +76,7 @@ class ImportLaws implements ShouldBeUnique, ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        Law::clearCachedTotalCount();
+        LawStatsOverview::clearCachedCounts();
 
         Log::error('Law data import failed', [
             'user_id' => $this->user->getKey(),

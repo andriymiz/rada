@@ -7,8 +7,8 @@ use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Concerns\HasRadaBreadcrumbs;
 use App\Filament\Resources\EdrLegalEntities\EdrLegalEntityResource;
+use App\Filament\Resources\EdrLegalEntities\Widgets\EdrLegalEntityStatsOverview;
 use App\Jobs\PrepareEdrFileForImport;
-use App\Models\EdrLegalEntity;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -23,9 +23,11 @@ class ListEdrLegalEntities extends ListRecords
 
     public const EDR_RESOURCE_URL = 'https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714/resource/d40cc921-39bb-44fd-be06-dc02589f45c6';
 
-    public function getSubheading(): ?string
+    protected function getHeaderWidgets(): array
     {
-        return 'Усього юридичних осіб: '.number_format(EdrLegalEntity::cachedTotalCount(), thousands_separator: ' ');
+        return [
+            EdrLegalEntityStatsOverview::class,
+        ];
     }
 
     protected function getHeaderActions(): array

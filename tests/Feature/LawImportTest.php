@@ -2,6 +2,7 @@
 
 use App\Enums\LawStatus;
 use App\Enums\LawType;
+use App\Filament\Resources\Laws\Widgets\LawStatsOverview;
 use App\Jobs\ImportLaws;
 use App\Models\Law;
 use App\Models\LawOrganization;
@@ -29,7 +30,9 @@ it('imports organizations before laws and maps the first type and issuer', funct
         'Windows-1251',
         'UTF-8',
     );
-    Cache::put(Law::TOTAL_COUNT_CACHE_KEY, 0, now()->addDay());
+    Cache::put(LawStatsOverview::TOTAL_COUNT_CACHE_KEY, 0, now()->addDay());
+    Cache::put(LawStatsOverview::IN_FORCE_COUNT_CACHE_KEY, 0, now()->addDay());
+    Cache::put(LawStatsOverview::LAW_COUNT_CACHE_KEY, 0, now()->addDay());
 
     Http::preventStrayRequests();
     Http::fake([
@@ -52,7 +55,9 @@ it('imports organizations before laws and maps the first type and issuer', funct
         ->and($law->adopter_date->toDateString())->toBe('2026-12-22')
         ->and($law->adopter_number)->toBe('123')
         ->and($law->current_edition_date->toDateString())->toBe('2026-12-23')
-        ->and(Law::cachedTotalCount())->toBe(1);
+        ->and(Cache::get(LawStatsOverview::TOTAL_COUNT_CACHE_KEY))->toBeNull()
+        ->and(Cache::get(LawStatsOverview::IN_FORCE_COUNT_CACHE_KEY))->toBeNull()
+        ->and(Cache::get(LawStatsOverview::LAW_COUNT_CACHE_KEY))->toBeNull();
 
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/orgname.txt')
         && $request->hasHeader('User-Agent', 'OpenData'));

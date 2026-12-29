@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Imports\EdrLegalEntityImporter;
+use App\Filament\Resources\EdrLegalEntities\Widgets\EdrLegalEntityStatsOverview;
 use App\Models\EdrLegalEntity;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Notifications\Notification;
@@ -93,7 +94,7 @@ class ImportEdrLegalEntities implements ShouldQueue
             'processed_rows' => $processedRows,
             'completed_at' => now(),
         ]);
-        EdrLegalEntity::clearCachedTotalCount();
+        EdrLegalEntityStatsOverview::clearCachedCounts();
 
         Log::info('EDR UO XML import completed', [
             'import_id' => $this->import->id,
@@ -111,7 +112,7 @@ class ImportEdrLegalEntities implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        EdrLegalEntity::clearCachedTotalCount();
+        EdrLegalEntityStatsOverview::clearCachedCounts();
         $this->import->update(['completed_at' => now()]);
 
         Log::error('EDR UO XML import failed', [

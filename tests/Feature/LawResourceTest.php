@@ -3,6 +3,7 @@
 use App\Enums\LawStatus;
 use App\Enums\LawType;
 use App\Filament\Resources\Laws\Pages\ListLaws;
+use App\Filament\Resources\Laws\Widgets\LawStatsOverview;
 use App\Jobs\ImportLaws;
 use App\Models\Law;
 use App\Models\LawOrganization;
@@ -37,7 +38,9 @@ it('lists laws with read-only detail actions and a help link', function (): void
         'adopter_date' => '2026-10-09',
         'adopter_number' => '41',
     ]);
-    Cache::put(Law::TOTAL_COUNT_CACHE_KEY, 1, now()->addDay());
+    Cache::put(LawStatsOverview::TOTAL_COUNT_CACHE_KEY, 1, now()->addDay());
+    Cache::put(LawStatsOverview::IN_FORCE_COUNT_CACHE_KEY, 1, now()->addDay());
+    Cache::put(LawStatsOverview::LAW_COUNT_CACHE_KEY, 0, now()->addDay());
     $connection = DB::connection();
     $connection->flushQueryLog();
     $connection->enableQueryLog();
@@ -45,7 +48,6 @@ it('lists laws with read-only detail actions and a help link', function (): void
     try {
         livewire(ListLaws::class)
             ->assertOk()
-            ->assertSee('Усього документів: 1')
             ->assertCanSeeTableRecords([$law])
             ->assertSeeHtml('href="https://zakon.rada.gov.ua/go/z1601-26"')
             ->assertSeeHtml('target="_blank"')
@@ -60,6 +62,17 @@ it('lists laws with read-only detail actions and a help link', function (): void
             ->assertTableActionDoesNotExist('edit', record: $law)
             ->assertTableActionDoesNotExist('delete', record: $law)
             ->assertTableColumnStateSet('status', LawStatus::InForce, $law);
+
+        livewire(LawStatsOverview::class)
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Усього документів',
+                '1',
+                'Чинних документів',
+                '1',
+                'Законів',
+                '0',
+            ]);
     } finally {
         $queries = $connection->getQueryLog();
         $connection->disableQueryLog();
@@ -69,6 +82,43 @@ it('lists laws with read-only detail actions and a help link', function (): void
         fn (string $query): bool => str_contains(strtolower($query), 'count(*)')
             && str_contains(strtolower($query), 'laws'),
     ))->toBeFalse();
+});
+
+it('shows totals for in-force documents and laws', function (): void {
+    $organization = LawOrganization::query()->create([
+        'id' => 1,
+        'name' => 'Верховна Рада України',
+        'short_name' => 'ВРУ',
+    ]);
+
+    foreach ([
+        [LawStatus::InForce, LawType::Law],
+        [LawStatus::InForce, LawType::Resolution],
+        [LawStatus::InForce, LawType::Decree],
+        [LawStatus::NoLongerInForce, LawType::Law],
+    ] as $index => [$status, $type]) {
+        Law::query()->create([
+            'id' => 100 + $index,
+            'number' => "test-{$index}",
+            'title' => 'Тестовий документ',
+            'status' => $status,
+            'type' => $type,
+            'adopter_id' => $organization->getKey(),
+        ]);
+    }
+
+    LawStatsOverview::clearCachedCounts();
+
+    livewire(LawStatsOverview::class)
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Усього документів',
+            '4',
+            'Чинних документів',
+            '3',
+            'Законів',
+            '2',
+        ]);
 });
 
 it('uses the genitive issuer name after the type when available', function (): void {

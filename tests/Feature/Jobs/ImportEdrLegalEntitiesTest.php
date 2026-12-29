@@ -2,6 +2,7 @@
 
 use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Imports\EdrLegalEntityImporter;
+use App\Filament\Resources\EdrLegalEntities\Widgets\EdrLegalEntityStatsOverview;
 use App\Jobs\ImportEdrLegalEntities;
 use App\Models\EdrLegalEntity;
 use App\Models\User;
@@ -70,7 +71,8 @@ XML;
     }
 
     Storage::disk('local')->put('edr/UO.xml', $encodedXml);
-    Cache::put(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
+    Cache::put(EdrLegalEntityStatsOverview::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
+    Cache::put(EdrLegalEntityStatsOverview::REGISTERED_COUNT_CACHE_KEY, 999, now()->addHour());
     Log::spy();
 
     (new ImportEdrLegalEntities($import))->handle();
@@ -89,7 +91,8 @@ XML;
         ->and($import->processed_rows)->toBe(3)
         ->and($import->successful_rows)->toBe(1)
         ->and($import->completed_at)->not->toBeNull();
-    expect(Cache::get(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY))->toBeNull();
+    expect(Cache::get(EdrLegalEntityStatsOverview::TOTAL_COUNT_CACHE_KEY))->toBeNull();
+    expect(Cache::get(EdrLegalEntityStatsOverview::REGISTERED_COUNT_CACHE_KEY))->toBeNull();
 
     $notification = $user->notifications()->firstOrFail();
     expect($notification->data['title'])->toBe('Імпорт юридичних осіб завершено')
@@ -188,9 +191,11 @@ it('clears the cached legal entity total when an import fails', function (): voi
         'total_rows' => 0,
     ]);
 
-    Cache::put(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
+    Cache::put(EdrLegalEntityStatsOverview::TOTAL_COUNT_CACHE_KEY, 999, now()->addHour());
+    Cache::put(EdrLegalEntityStatsOverview::REGISTERED_COUNT_CACHE_KEY, 999, now()->addHour());
 
     (new ImportEdrLegalEntities($import))->failed(new RuntimeException('Import failed.'));
 
-    expect(Cache::get(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY))->toBeNull();
+    expect(Cache::get(EdrLegalEntityStatsOverview::TOTAL_COUNT_CACHE_KEY))->toBeNull();
+    expect(Cache::get(EdrLegalEntityStatsOverview::REGISTERED_COUNT_CACHE_KEY))->toBeNull();
 });

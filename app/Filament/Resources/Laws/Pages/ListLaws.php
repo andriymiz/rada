@@ -5,8 +5,8 @@ namespace App\Filament\Resources\Laws\Pages;
 use App\Filament\Actions\FunctionsActionGroup;
 use App\Filament\Actions\HelpActionGroup;
 use App\Filament\Resources\Laws\LawResource;
+use App\Filament\Resources\Laws\Widgets\LawStatsOverview;
 use App\Jobs\ImportLaws;
-use App\Models\Law;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -19,9 +19,11 @@ class ListLaws extends ListRecords
 {
     protected static string $resource = LawResource::class;
 
-    public function getSubheading(): ?string
+    protected function getHeaderWidgets(): array
     {
-        return 'Усього документів: '.number_format(Law::cachedTotalCount(), thousands_separator: ' ');
+        return [
+            LawStatsOverview::class,
+        ];
     }
 
     protected function getHeaderActions(): array

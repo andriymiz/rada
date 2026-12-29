@@ -3,6 +3,7 @@
 use App\Enums\EdrFileType;
 use App\Enums\EdrLegalEntityStatus;
 use App\Filament\Resources\EdrLegalEntities\Pages\ListEdrLegalEntities;
+use App\Filament\Resources\EdrLegalEntities\Widgets\EdrLegalEntityStatsOverview;
 use App\Jobs\PrepareEdrFileForImport;
 use App\Models\EdrLegalEntity;
 use App\Models\User;
@@ -68,7 +69,7 @@ it('lists legal entities with read-only details and a registry link', function (
         ->and($entity->id)->toBe(77933);
 });
 
-it('shows the cached total without repeating the table count for pagination', function (): void {
+it('shows cached totals without repeating count queries for pagination', function (): void {
     EdrLegalEntity::query()->create([
         'edrpou' => '32983105',
         'name' => 'Товариство з обмеженою відповідальністю «Приклад»',
@@ -76,7 +77,8 @@ it('shows the cached total without repeating the table count for pagination', fu
         'status' => EdrLegalEntityStatus::Registered,
     ]);
 
-    Cache::forget(EdrLegalEntity::TOTAL_COUNT_CACHE_KEY);
+    Cache::forget(EdrLegalEntityStatsOverview::TOTAL_COUNT_CACHE_KEY);
+    Cache::forget(EdrLegalEntityStatsOverview::REGISTERED_COUNT_CACHE_KEY);
 
     $countQueries = [];
 
@@ -89,16 +91,29 @@ it('shows the cached total without repeating the table count for pagination', fu
     });
 
     livewire(ListEdrLegalEntities::class)
-        ->assertOk()
-        ->assertSee('Усього юридичних осіб: 1');
+        ->assertOk();
 
-    expect(count($countQueries))->toBe(1);
+    livewire(EdrLegalEntityStatsOverview::class)
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Усього юридичних осіб',
+            '1',
+            'Зареєстровані',
+            '1',
+        ]);
+
+    expect(count($countQueries))->toBe(2);
 
     $countQueries = [];
 
-    livewire(ListEdrLegalEntities::class)
+    livewire(EdrLegalEntityStatsOverview::class)
         ->assertOk()
-        ->assertSee('Усього юридичних осіб: 1');
+        ->assertSeeInOrder([
+            'Усього юридичних осіб',
+            '1',
+            'Зареєстровані',
+            '1',
+        ]);
 
     expect($countQueries)->toBe([]);
 });

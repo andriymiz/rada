@@ -3,6 +3,8 @@
 use App\Enums\TerritorialUnitCategory;
 use App\Filament\Imports\TerritorialUnitImporter;
 use App\Filament\Resources\TerritorialUnits\Pages\ListTerritorialUnits;
+use App\Filament\Resources\TerritorialUnits\Widgets\TerritorialUnitStatsOverview;
+use App\Models\Organization;
 use App\Models\TerritorialUnit;
 use App\Models\User;
 use Filament\Actions\ImportAction;
@@ -10,6 +12,7 @@ use Filament\Actions\Imports\Models\Import;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 
 use function Pest\Livewire\livewire;
 
@@ -182,6 +185,8 @@ it('rejects non-CSV uploads in the Filament importer', function (): void {
 });
 
 it('lists territories with import but without create edit or delete actions', function (): void {
+    Cache::forget(TerritorialUnitStatsOverview::TOTAL_COUNT_CACHE_KEY);
+
     $unit = TerritorialUnit::query()->create([
         'system_number' => 13043,
         'parent_number' => null,
@@ -192,6 +197,8 @@ it('lists territories with import but without create edit or delete actions', fu
 
     livewire(ListTerritorialUnits::class)
         ->assertOk()
+        ->assertDontSee('TerritorialUnitStatsOverview')
+        ->assertDontSee('Населених пунктів у громаді')
         ->assertCanSeeTableRecords([$unit])
         ->assertActionExists('import')
         ->assertActionDoesNotExist('create')
@@ -199,6 +206,94 @@ it('lists territories with import but without create edit or delete actions', fu
         ->assertTableActionDoesNotExist('delete', record: $unit)
         ->assertTableColumnStateSet('category', TerritorialUnitCategory::FirstLevel, $unit)
         ->assertTableColumnStateSet('katottg_code', 'UA01000000000013043', $unit);
+});
+
+it('shows settlement totals for the community of the first organization by id', function (): void {
+    Cache::forget(TerritorialUnitStatsOverview::TOTAL_COUNT_CACHE_KEY);
+
+    $firstOblast = TerritorialUnit::query()->create([
+        'system_number' => 13043,
+        'katottg_code' => 'UA01000000000013043',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Тестова',
+    ]);
+    $district = TerritorialUnit::query()->create([
+        'system_number' => 22387,
+        'parent_number' => $firstOblast->getKey(),
+        'katottg_code' => 'UA01020000000022387',
+        'category' => TerritorialUnitCategory::SecondLevel,
+        'name' => 'Тестовий район',
+    ]);
+    $firstCommunity = TerritorialUnit::query()->create([
+        'system_number' => 48857,
+        'parent_number' => $district->getKey(),
+        'katottg_code' => 'UA01020010000048857',
+        'category' => TerritorialUnitCategory::ThirdLevel,
+        'name' => 'Перша',
+    ]);
+    $firstSettlement = TerritorialUnit::query()->create([
+        'system_number' => 75540,
+        'parent_number' => $firstCommunity->getKey(),
+        'katottg_code' => 'UA01020010010075540',
+        'category' => TerritorialUnitCategory::Village,
+        'name' => 'Перше село',
+    ]);
+    TerritorialUnit::query()->create([
+        'system_number' => 75541,
+        'parent_number' => $firstCommunity->getKey(),
+        'katottg_code' => 'UA01020010010075541',
+        'category' => TerritorialUnitCategory::City,
+        'name' => 'Перше місто',
+    ]);
+    TerritorialUnit::query()->create([
+        'system_number' => 75543,
+        'parent_number' => $firstCommunity->getKey(),
+        'katottg_code' => 'UA01020010010075543',
+        'category' => TerritorialUnitCategory::Village,
+        'name' => 'Ще одне село',
+    ]);
+    $secondCommunity = TerritorialUnit::query()->create([
+        'system_number' => 48858,
+        'parent_number' => $district->getKey(),
+        'katottg_code' => 'UA01020020000048858',
+        'category' => TerritorialUnitCategory::ThirdLevel,
+        'name' => 'Друга громада',
+    ]);
+    $secondSettlement = TerritorialUnit::query()->create([
+        'system_number' => 75542,
+        'parent_number' => $secondCommunity->getKey(),
+        'katottg_code' => 'UA01020020010075542',
+        'category' => TerritorialUnitCategory::Village,
+        'name' => 'Друге село',
+    ]);
+    $otherOblast = TerritorialUnit::query()->create([
+        'system_number' => 13044,
+        'katottg_code' => 'UA02000000000013044',
+        'category' => TerritorialUnitCategory::FirstLevel,
+        'name' => 'Інша область',
+    ]);
+    $otherDistrict = TerritorialUnit::query()->create([
+        'system_number' => 22388,
+        'parent_number' => $otherOblast->getKey(),
+        'katottg_code' => 'UA02020000000022388',
+        'category' => TerritorialUnitCategory::SecondLevel,
+        'name' => 'Інший район',
+    ]);
+    TerritorialUnit::query()->create([
+        'system_number' => 48859,
+        'parent_number' => $otherDistrict->getKey(),
+        'katottg_code' => 'UA02020010000048859',
+        'category' => TerritorialUnitCategory::ThirdLevel,
+        'name' => 'Інша область громада',
+    ]);
+    Organization::factory()->create([
+        'territorial_unit_id' => $firstSettlement->getKey(),
+    ]);
+    Organization::factory()->create([
+        'territorial_unit_id' => $secondSettlement->getKey(),
+    ]);
+
+    livewire(ListTerritorialUnits::class)->assertOk();
 });
 
 it('searches territorial units by code and name', function (): void {

@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -29,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Number::useLocale(config('app.locale'));
 
         Export::creating([ExportListener::class, 'onCreating']);
         Export::updated([ExportListener::class, 'onUpdated']);
