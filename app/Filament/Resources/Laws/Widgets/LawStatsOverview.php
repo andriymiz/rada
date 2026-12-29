@@ -50,6 +50,9 @@ class LawStatsOverview extends StatsOverviewWidget
         ];
     }
 
+    /**
+     * @param  Closure(): int  $count
+     */
     private function cachedCount(string $cacheKey, Closure $count): int
     {
         return Cache::remember($cacheKey, now()->addDay(), $count);
